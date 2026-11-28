@@ -7,6 +7,7 @@ import myau.Myau;
 import myau.event.events.PacketReceiveSyncEvent;
 import myau.event.events.ReceivePacketEvent;
 import myau.event.events.SendPacketEvent;
+import myau.util.combat.BlockCounterNetworkObserver;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.INetHandlerPlayClient;
@@ -20,6 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @SideOnly(Side.CLIENT)
 @Mixin(NetworkManager.class)
 public abstract class MixinNetworkManager {
+    @Inject(method = "channelActive", at = @At("RETURN"))
+    private void onChannelActive(ChannelHandlerContext context, CallbackInfo ci) {
+        // Slinky is attached later, before packet_handler, so it releases into this observer.
+        if (context.pipeline().get(BlockCounterNetworkObserver.HANDLER_NAME) == null) {
+            context.pipeline().addBefore("packet_handler", BlockCounterNetworkObserver.HANDLER_NAME, new BlockCounterNetworkObserver());
+        }
+    }
+
     @Inject(method = "channelRead0*", at = @At("HEAD"), cancellable = true)
     @SuppressWarnings("unchecked")
     private void onChannelRead0(ChannelHandlerContext context, Packet<?> packet, CallbackInfo ci) {
