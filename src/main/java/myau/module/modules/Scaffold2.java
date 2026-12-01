@@ -70,6 +70,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
 
     public final ModeProperty swing = new ModeProperty("swing", 0, new String[]{"DO_NOT_HIDE", "HIDE_BOTH", "HIDE_CLIENT", "HIDE_SERVER"});
     public final BooleanProperty edgeSafety = new BooleanProperty("edge-safety", true);
+    public final BooleanProperty edgeSafetyOnlyWhenClimbing = new BooleanProperty("edge-safety-only-when-climbing", false, this.edgeSafety::getValue);
     public final BooleanProperty autoF5 = new BooleanProperty("auto-f5", false);
     public final BooleanProperty disableOnDeath = new BooleanProperty("disable-on-death", true);
 
@@ -926,11 +927,13 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         PlayerSimulation.updateCache(input, true, safeWalkClip);
 
         // Priority -50: Edge safety + GodBridge + Breezily + Sneak
-        if (this.edgeSafetySneakTicks > 0) {
-            sneak = true;
-            this.edgeSafetySneakTicks--;
-        }
-        if (this.edgeSafety.getValue()) {
+        boolean edgeSafetyActive = this.edgeSafety.getValue()
+            && (!this.edgeSafetyOnlyWhenClimbing.getValue() || mc.gameSettings.keyBindJump.isKeyDown());
+        if (edgeSafetyActive) {
+            if (this.edgeSafetySneakTicks > 0) {
+                sneak = true;
+                this.edgeSafetySneakTicks--;
+            }
             RotationSystem.Rotation activeRot = this.getEffectiveRotation();
             Scaffold2Extras.EdgeSafetyProvider provider = this.technique.getValue() == 2 ? this.godBridgeMode : null;
             Scaffold2Extras.EdgeSafetyAction action = Scaffold2Extras.evaluateEdgeSafety(
@@ -956,6 +959,8 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
                 sneak = true;
                 this.edgeSafetySneakTicks = action.sneakTime;
             }
+        } else {
+            this.edgeSafetySneakTicks = 0;
         }
         if (this.technique.getValue() == 3) {
             input = this.breezilyMode.onMovementInput(this, input);

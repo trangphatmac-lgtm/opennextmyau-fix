@@ -120,7 +120,7 @@ public class KillAura extends Module {
     private int trackedAutoBlock = -1;
     private int lastBlockTick = Integer.MIN_VALUE;
     private boolean ownsBlockInput;
-    private boolean galeBlockRequested;
+    private boolean advancedBlockRequested;
     private boolean blockTransitionPending;
     private boolean autoBlockApsActive;
     private boolean lastAutoBlockApsActive;
@@ -136,7 +136,7 @@ public class KillAura extends Module {
     public final BooleanProperty autoBlockRequirePress = new BooleanProperty(
             "auto-block-require-press",
             true,
-            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8 && !this.isGaleAutoBlock()
+            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8 && !this.isAdvancedAutoBlock()
     );
     public final BooleanProperty autoBlockNoSlow = new BooleanProperty(
             "auto-block-no-slow",
@@ -148,7 +148,7 @@ public class KillAura extends Module {
             1.5F,
             1.0F,
             20.0F,
-            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 1 && this.autoBlock.getValue() != 8 && !this.isGaleAutoBlock()
+            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 1 && this.autoBlock.getValue() != 8 && !this.isAdvancedAutoBlock()
     );
     public final FloatProperty autoBlockDelay = new FloatProperty(
             "auto-block-delay",
@@ -159,24 +159,24 @@ public class KillAura extends Module {
                     && this.autoBlock.getValue() != 1
                     && this.autoBlock.getValue() != 5
                     && this.autoBlock.getValue() != 8
-                    && !this.isGaleAutoBlock()
+                    && !this.isAdvancedAutoBlock()
     );
     public final IntProperty autoBlockHurtTime = new IntProperty(
             "auto-block-hurt-time",
             6,
             0,
             10,
-            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8 && !this.isGaleAutoBlock()
+            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8 && !this.isAdvancedAutoBlock()
     );
     public final FloatProperty autoBlockRange = new FloatProperty(
             "auto-block-range",
             4.0F,
             3.0F,
             8.0F,
-            () -> this.autoBlock.getValue() != 0 && !this.isGaleAutoBlock()
+            () -> this.autoBlock.getValue() != 0 && !this.isAdvancedAutoBlock()
     );
-    public final FloatProperty autoBlockDetectionRange = new FloatProperty("auto-block-detection-range", 3.1F, 2.0F, 6.0F, this::isGaleAutoBlock);
-    public final FloatProperty autoBlockMaximumHoldTicks = new FloatProperty("auto-block-maximum-hold-ticks", 5.0F, 1.0F, 10.0F, this::isGaleAutoBlock);
+    public final FloatProperty autoBlockDetectionRange = new FloatProperty("auto-block-detection-range", 3.1F, 2.0F, 6.0F, this::isAdvancedAutoBlock);
+    public final FloatProperty autoBlockMaximumHoldTicks = new FloatProperty("auto-block-maximum-hold-ticks", 5.0F, 1.0F, 10.0F, this::isAdvancedAutoBlock);
     public final FloatProperty autoBlockMaxHurtTime = new FloatProperty("auto-block-max-hurt-time", 6.0F, 1.0F, 10.0F, this::isSlinkyAutoBlock);
     public final IntProperty autoBlockMinimumReleaseTicks = new IntProperty("auto-block-minimum-release-ticks", 1, 1, 3, this::isAdaptiveAutoBlock);
     public final IntProperty autoBlockPreblockTicks = new IntProperty("auto-block-preblock-ticks", 2, 0, 4, this::isAdaptiveAutoBlock);
@@ -193,25 +193,25 @@ public class KillAura extends Module {
     public final FloatProperty autoBlockLagDurationTicks = new FloatProperty("auto-block-lag-duration-ticks", 2.0F, 1.0F, 10.0F, this::isSlinkyAutoBlock);
     public final BooleanProperty autoBlockPreventDelayingAttacks = new BooleanProperty("auto-block-prevent-delaying-attacks", true, this::isSlinkyAutoBlock);
     public final BooleanProperty autoBlockAgainImmediately = new BooleanProperty("auto-block-block-again-immediately", false, this::isSlinkyAutoBlock);
-    public final BooleanProperty autoBlockRequireLeftMouse = new BooleanProperty("auto-block-require-left-mouse", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockRequireRightMouse = new BooleanProperty("auto-block-require-right-mouse", false, this::isGaleAutoBlock);
+    public final BooleanProperty autoBlockRequireLeftMouse = new BooleanProperty("auto-block-require-left-mouse", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockRequireRightMouse = new BooleanProperty("auto-block-require-right-mouse", false, this::isAdvancedAutoBlock);
     public final BooleanProperty autoBlockRequireDamage = new BooleanProperty("auto-block-require-damage", false, this::isSlinkyAutoBlock);
-    public final BooleanProperty autoBlockTargetPlayers = new BooleanProperty("auto-block-target-players", true, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetTeammates = new BooleanProperty("auto-block-target-teammates", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetFriends = new BooleanProperty("auto-block-target-friends", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetBots = new BooleanProperty("auto-block-target-bots", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetInvisible = new BooleanProperty("auto-block-target-invisible", true, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetSleeping = new BooleanProperty("auto-block-target-sleeping", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockTargetDead = new BooleanProperty("auto-block-target-dead", false, this::isGaleAutoBlock);
-    public final BooleanProperty autoBlockHud = new BooleanProperty("auto-block-hud", true, this::isGaleAutoBlock);
+    public final BooleanProperty autoBlockTargetPlayers = new BooleanProperty("auto-block-target-players", true, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetTeammates = new BooleanProperty("auto-block-target-teammates", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetFriends = new BooleanProperty("auto-block-target-friends", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetBots = new BooleanProperty("auto-block-target-bots", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetInvisible = new BooleanProperty("auto-block-target-invisible", true, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetSleeping = new BooleanProperty("auto-block-target-sleeping", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockTargetDead = new BooleanProperty("auto-block-target-dead", false, this::isAdvancedAutoBlock);
+    public final BooleanProperty autoBlockHud = new BooleanProperty("auto-block-hud", true, this::isAdvancedAutoBlock);
     public final BooleanProperty autoBlockHudCounter = new BooleanProperty("auto-block-hud-counter", true,
-            () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
+            () -> this.isAdvancedAutoBlock() && this.autoBlockHud.getValue());
     public final BooleanProperty autoBlockHudStatus = new BooleanProperty("auto-block-hud-status", true,
-            () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
+            () -> this.isAdvancedAutoBlock() && this.autoBlockHud.getValue());
     public final BooleanProperty autoBlockHudResetOnWorld = new BooleanProperty("auto-block-hud-reset-on-world", true,
-            () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
+            () -> this.isAdvancedAutoBlock() && this.autoBlockHud.getValue());
     public final IntProperty autoBlockHudOffsetY = new IntProperty("auto-block-hud-offset-y", 120, -150, 150,
-            () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
+            () -> this.isAdvancedAutoBlock() && this.autoBlockHud.getValue());
     public final FloatProperty swingRange = new FloatProperty("swing-range", 4.0F, 3.0F, 6.0F);
     public final FloatProperty attackRange = new FloatProperty("attack-range", 3.0F, 3.0F, 6.0F);
     public final IntProperty fov = new IntProperty("fov", 360, 30, 360);
@@ -298,7 +298,7 @@ public class KillAura extends Module {
         return this.autoBlock.getValue() == 10;
     }
 
-    private boolean isGaleAutoBlock() {
+    private boolean isAdvancedAutoBlock() {
         return this.isAdaptiveAutoBlock() || this.isSlinkyAutoBlock();
     }
 
@@ -307,7 +307,7 @@ public class KillAura extends Module {
         return base + (RandomUtil.nextDouble(0.0, 1.0) < ticks - base ? 1 : 0);
     }
 
-    private void resetGaleBlock(boolean releaseUse, boolean flushPackets) {
+    private void resetAdvancedBlock(boolean releaseUse, boolean flushPackets) {
         if (releaseUse && mc.thePlayer != null && mc.getNetHandler() != null
                 && this.ownsBlockInput && this.isUsingSword()) {
             this.releaseBlock();
@@ -321,7 +321,7 @@ public class KillAura extends Module {
         this.slinkyBlock.reset();
         this.blockLatency.reset();
         this.ownsBlockInput = false;
-        this.galeBlockRequested = false;
+        this.advancedBlockRequested = false;
         this.blockTransitionPending = false;
         this.blockTarget = null;
         this.lastBlockTick = Integer.MIN_VALUE;
@@ -334,28 +334,28 @@ public class KillAura extends Module {
                 && (mc.thePlayer == null || mc.thePlayer.ticksExisted >= this.lastBlockTick);
         boolean changedMode = this.trackedAutoBlock != this.autoBlock.getValue();
         if (!sameWorld || changedMode) {
-            boolean usedGale = this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10;
-            if (usedGale || this.isGaleAutoBlock()) {
-                if (sameWorld && changedMode && !usedGale && this.blockingSent
+            boolean usedAdvanced = this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10;
+            if (usedAdvanced || this.isAdvancedAutoBlock()) {
+                if (sameWorld && changedMode && !usedAdvanced && this.blockingSent
                         && mc.thePlayer != null && mc.getNetHandler() != null) {
                     this.releaseBlock();
                 }
-                this.resetGaleBlock(sameWorld, sameWorld);
+                this.resetAdvancedBlock(sameWorld, sameWorld);
                 Myau.blinkManager.setBlinkState(false, BlinkModules.AUTO_BLOCK);
                 this.blinkResetPending = false;
                 this.blockHoldRemaining = this.blockCooldownRemaining = 0L;
                 this.blockStage = 0;
-                this.blockTransitionPending = this.isGaleAutoBlock() && changedMode
+                this.blockTransitionPending = this.isAdvancedAutoBlock() && changedMode
                         && this.trackedAutoBlock >= 0 && sameWorld;
             }
             this.blockWorld = mc.theWorld;
             this.blockPlayer = mc.thePlayer;
             this.trackedAutoBlock = this.autoBlock.getValue();
         }
-        BlockHitCounter.setActive(this.isEnabled() && this.isGaleAutoBlock());
+        BlockHitCounter.setActive(this.isEnabled() && this.isAdvancedAutoBlock());
     }
 
-    private String galeBlockUnavailable() {
+    private String advancedBlockUnavailable() {
         if (mc.thePlayer == null || mc.theWorld == null) {
             return "world";
         }
@@ -383,8 +383,8 @@ public class KillAura extends Module {
         return bedNuker.isEnabled() && bedNuker.isBreaking() ? "BedNuker" : "";
     }
 
-    private boolean galeBlockInputAllowed() {
-        // Gale hands an unrequired, physically held right button back to manual use.
+    private boolean advancedBlockInputAllowed() {
+        // Advanced hands an unrequired, physically held right button back to manual use.
         return (!this.autoBlockRequireLeftMouse.getValue() || PlayerUtil.isAttacking())
                 && this.autoBlockRequireRightMouse.getValue() == PlayerUtil.isUsingItem();
     }
@@ -478,16 +478,16 @@ public class KillAura extends Module {
         }
     }
 
-    private boolean updateGaleBlock(boolean attackRequested) {
-        this.galeBlockRequested = false;
-        this.blockPaused = this.galeBlockUnavailable();
+    private boolean updateAdvancedBlock(boolean attackRequested) {
+        this.advancedBlockRequested = false;
+        this.blockPaused = this.advancedBlockUnavailable();
         if (!this.blockPaused.isEmpty()) {
             boolean wasUsing = this.ownsBlockInput && mc.thePlayer != null && this.isUsingSword();
-            this.resetGaleBlock(true, this.blockWorld == mc.theWorld);
+            this.resetAdvancedBlock(true, this.blockWorld == mc.theWorld);
             this.syncAttackDelayForApsMode(false);
             return !wasUsing;
         }
-        boolean inputOk = this.galeBlockInputAllowed();
+        boolean inputOk = this.advancedBlockInputAllowed();
         boolean wasUsing = this.isUsingSword();
         boolean controlledBefore = this.ownsBlockInput;
         boolean right = PlayerUtil.isUsingItem();
@@ -569,7 +569,7 @@ public class KillAura extends Module {
             if (!use && wasUsing) {
                 this.releaseBlock();
             } else if (use && !wasUsing && !Myau.packetStateTracker.digging && !Myau.packetStateTracker.placing) {
-                this.galeBlockRequested = true;
+                this.advancedBlockRequested = true;
             }
         }
         return allowAttack;
@@ -585,7 +585,7 @@ public class KillAura extends Module {
         // ReceivePacketEvent can run on Netty. Keep the learned state on the game thread.
         mc.addScheduledTask(() -> {
             if (!this.isEnabled() || !this.isAdaptiveAutoBlock() || mc.theWorld != world || mc.thePlayer != self
-                    || !this.galeBlockUnavailable().isEmpty() || !this.galeBlockInputAllowed()) {
+                    || !this.advancedBlockUnavailable().isEmpty() || !this.advancedBlockInputAllowed()) {
                 return;
             }
             this.synchronizeAutoBlock();
@@ -786,7 +786,7 @@ public class KillAura extends Module {
         if (this.autoBlock.getValue() == 0) {
             return false;
         }
-        return distance <= (this.isGaleAutoBlock() ? this.autoBlockDetectionRange.getValue() : this.autoBlockRange.getValue());
+        return distance <= (this.isAdvancedAutoBlock() ? this.autoBlockDetectionRange.getValue() : this.autoBlockRange.getValue());
     }
 
     private boolean isInSwingRange(double distance) {
@@ -897,7 +897,7 @@ public class KillAura extends Module {
             return;
         }
         this.synchronizeAutoBlock();
-        if (this.isGaleAutoBlock()) {
+        if (this.isAdvancedAutoBlock()) {
             if (this.attackDelay > 0L) {
                 this.attackDelay -= 50L;
             }
@@ -908,11 +908,11 @@ public class KillAura extends Module {
             boolean canEngage = this.canEngageTarget();
             boolean attackRequested = canEngage && this.target.visible
                     && this.isInSwingRange(this.target.distance) && this.attackDelay <= 0L;
-            boolean allowAttack = this.updateGaleBlock(attackRequested);
+            boolean allowAttack = this.updateAdvancedBlock(attackRequested);
             if (canEngage) {
                 this.attackTarget(event, allowAttack);
             }
-            if (this.galeBlockRequested) {
+            if (this.advancedBlockRequested) {
                 this.startBlock();
             }
             return;
@@ -1268,10 +1268,10 @@ public class KillAura extends Module {
             return;
         }
         this.synchronizeAutoBlock();
-        if (this.isGaleAutoBlock()) {
-            this.blockPaused = this.galeBlockUnavailable();
+        if (this.isAdvancedAutoBlock()) {
+            this.blockPaused = this.advancedBlockUnavailable();
             if (!this.blockPaused.isEmpty()) {
-                this.resetGaleBlock(true, this.blockWorld == mc.theWorld);
+                this.resetAdvancedBlock(true, this.blockWorld == mc.theWorld);
             }
             BlockHitCounter.tick();
         }
@@ -1460,7 +1460,7 @@ public class KillAura extends Module {
 
     @EventTarget
     public void onRightClick(RightClickMouseEvent event) {
-        if (this.isEnabled() && this.isGaleAutoBlock()) {
+        if (this.isEnabled() && this.isAdvancedAutoBlock()) {
             if (this.ownsBlockInput || this.blockTransitionPending) {
                 event.setCancelled(true);
             }
@@ -1491,8 +1491,8 @@ public class KillAura extends Module {
 
     @EventTarget
     public void onLoadWorld(LoadWorldEvent event) {
-        if (this.isGaleAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
-            this.resetGaleBlock(false, false);
+        if (this.isAdvancedAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
+            this.resetAdvancedBlock(false, false);
             this.blockWorld = null;
             this.blockPlayer = null;
             this.target = null;
@@ -1517,7 +1517,7 @@ public class KillAura extends Module {
 
     @EventTarget
     public void onRender2D(Render2DEvent event) {
-        if (!this.isEnabled() || !this.isGaleAutoBlock() || !this.autoBlockHud.getValue()
+        if (!this.isEnabled() || !this.isAdvancedAutoBlock() || !this.autoBlockHud.getValue()
                 || mc.thePlayer == null || mc.theWorld == null || mc.gameSettings.hideGUI) {
             return;
         }
@@ -1544,8 +1544,8 @@ public class KillAura extends Module {
     public void onEnabled() {
         this.blockPaused = "";
         this.synchronizeAutoBlock();
-        if (this.isGaleAutoBlock()) {
-            this.resetGaleBlock(false, false);
+        if (this.isAdvancedAutoBlock()) {
+            this.resetAdvancedBlock(false, false);
             BlockHitCounter.reset();
         }
         this.target = null;
@@ -1562,8 +1562,8 @@ public class KillAura extends Module {
 
     @Override
     public void onDisabled() {
-        if (this.isGaleAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
-            this.resetGaleBlock(this.blockWorld == mc.theWorld, this.blockWorld == mc.theWorld);
+        if (this.isAdvancedAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
+            this.resetAdvancedBlock(this.blockWorld == mc.theWorld, this.blockWorld == mc.theWorld);
         }
         BlockHitCounter.setActive(false);
         Myau.blinkManager.setBlinkState(false, BlinkModules.AUTO_BLOCK);
