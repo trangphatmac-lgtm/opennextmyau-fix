@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @SideOnly(Side.CLIENT)
 @Mixin(EntityPlayerSP.class)
-public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
+public abstract class MixinEntityPlayerSP extends MixinEntityPlayer implements ISilentRotationHook {
     @Unique
     private float overrideYaw = Float.NaN;
     @Unique
@@ -35,6 +35,23 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
     private float savedYaw;
     @Unique
     private float savedPitch;
+    @Unique
+    private boolean appliedOverrideThisTick = false;
+
+    @Override
+    public void myau$applyDynamicSilentRotation(float yaw, float pitch, float moveYaw, int priority) {
+        if (Float.isNaN(this.savedYaw) || Float.isNaN(this.savedPitch)) {
+            this.savedYaw = this.rotationYaw;
+            this.savedPitch = this.rotationPitch;
+        }
+        this.overrideYaw = yaw;
+        this.overridePitch = pitch;
+        if (this.appliedOverrideThisTick) {
+            this.rotationYaw = yaw;
+            this.rotationPitch = pitch;
+        }
+        RotationState.applyState(!this.isRiding(), yaw, pitch, moveYaw, priority);
+    }
 
     @Shadow
     private float lastReportedYaw;
@@ -55,6 +72,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
         }
         UpdateEvent event = new UpdateEvent(this.lastReportedYaw, this.lastReportedPitch, this.rotationYaw, this.rotationPitch);
         Myau.eventManager.call(event);
+        this.appliedOverrideThisTick = false;
         RotationState.applyState(event.isRotated() && !this.isRiding(), event.getYaw(), event.getPitch(), event.getMoveYaw(), event.getPriority());
         if (event.isRotated()) {
             this.savedYaw = this.rotationYaw;
@@ -94,6 +112,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityPlayerSP;isRiding()Z")
     )
     private boolean redirectIsRidingApplySilentRotation(EntityPlayerSP player) {
+        this.appliedOverrideThisTick = true;
         if (!Float.isNaN(this.overrideYaw) && !Float.isNaN(this.overridePitch)) {
             this.rotationYaw = this.overrideYaw;
             this.rotationPitch = this.overridePitch;

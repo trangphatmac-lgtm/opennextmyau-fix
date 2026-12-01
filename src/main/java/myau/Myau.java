@@ -32,65 +32,7 @@ import myau.management.PacketStateTracker;
 import myau.management.RotationManager;
 import myau.module.Module;
 import myau.module.ModuleManager;
-import myau.module.modules.AimAssist;
-import myau.module.modules.AntiDebuff;
-import myau.module.modules.AntiFireball;
-import myau.module.modules.AntiObbyTrap;
-import myau.module.modules.AntiObfuscate;
-import myau.module.modules.AntiVoid;
-import myau.module.modules.AutoClicker;
-import myau.module.modules.AutoHeal;
-import myau.module.modules.AutoTool;
-import myau.module.modules.BedESP;
-import myau.module.modules.BedNuker;
-import myau.module.modules.BedTracker;
-import myau.module.modules.Blink;
-import myau.module.modules.Chams;
-import myau.module.modules.ChestESP;
-import myau.module.modules.ChestStealer;
-import myau.module.modules.ESP;
-import myau.module.modules.Eagle;
-import myau.module.modules.FastPlace;
-import myau.module.modules.Fly;
-import myau.module.modules.Fullbright;
-import myau.module.modules.GhostHand;
-import myau.module.modules.HUD;
-import myau.module.modules.HitSelect;
-import myau.module.modules.Indicators;
-import myau.module.modules.InvManager;
-import myau.module.modules.InvWalk;
-import myau.module.modules.ItemESP;
-import myau.module.modules.Jesus;
-import myau.module.modules.KeepSprint;
-import myau.module.modules.KillAura;
-import myau.module.modules.LagRange;
-import myau.module.modules.LightningTracker;
-import myau.module.modules.LongJump;
-import myau.module.modules.MCF;
-import myau.module.modules.NameTags;
-import myau.module.modules.NickHider;
-import myau.module.modules.NoFall;
-import myau.module.modules.NoHitDelay;
-import myau.module.modules.NoHurtCam;
-import myau.module.modules.NoJumpDelay;
-import myau.module.modules.NoRotate;
-import myau.module.modules.NoSlow;
-import myau.module.modules.Reach;
-import myau.module.modules.SafeWalk;
-import myau.module.modules.Scaffold;
-import myau.module.modules.Spammer;
-import myau.module.modules.Speed;
-import myau.module.modules.SpeedMine;
-import myau.module.modules.Sprint;
-import myau.module.modules.TargetHUD;
-import myau.module.modules.TargetStrafe;
-import myau.module.modules.Timer;
-import myau.module.modules.Tracers;
-import myau.module.modules.Trajectories;
-import myau.module.modules.Velocity;
-import myau.module.modules.ViewClip;
-import myau.module.modules.WTap;
-import myau.module.modules.Xray;
+import myau.module.modules.*;
 import myau.property.Property;
 import myau.property.PropertyManager;
 
@@ -149,7 +91,7 @@ public class Myau {
             new KillAura(), new LagRange(), new LightningTracker(), new LongJump(), new MCF(),
             new NameTags(), new NickHider(), new NoFall(), new NoHitDelay(), new NoHurtCam(),
             new NoJumpDelay(), new NoRotate(), new NoSlow(), new Reach(), new SafeWalk(),
-            new Scaffold(), new Spammer(), new Speed(), new SpeedMine(), new Sprint(),
+            new Scaffold(), new Scaffold2(), new Spammer(), new Speed(), new SpeedMine(), new Sprint(),
             new TargetHUD(), new TargetStrafe(), new Timer(), new Tracers(), new Trajectories(),
             new Velocity(), new ViewClip(), new WTap(), new Xray()
         };

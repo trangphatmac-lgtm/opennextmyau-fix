@@ -1,6 +1,7 @@
 package myau.mixin;
 
 import myau.Myau;
+import myau.event.events.JumpEvent;
 import myau.event.events.StrafeEvent;
 import myau.management.RotationState;
 import myau.module.modules.Jesus;
@@ -12,8 +13,10 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @SideOnly(Side.CLIENT)
 @Mixin(EntityLivingBase.class)
@@ -24,6 +27,13 @@ public abstract class MixinEntityLivingBase extends MixinEntity {
             return RotationState.getMoveYaw() * ((float) Math.PI / 180.0f);
         }
         return yawRadians;
+    }
+
+    @Inject(method = "jump", at = @At("RETURN"))
+    private void onPostJump(CallbackInfo ci) {
+        if ((Entity) (Object) this instanceof EntityPlayerSP && Myau.eventManager != null) {
+            Myau.eventManager.call(new JumpEvent());
+        }
     }
 
     @Redirect(
