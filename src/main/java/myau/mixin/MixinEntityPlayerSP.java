@@ -6,6 +6,7 @@ import myau.event.events.MoveInputEvent;
 import myau.event.events.PostUpdateEvent;
 import myau.event.events.RightClickDelayEvent;
 import myau.event.events.UpdateEvent;
+import myau.management.ISilentRotationHook;
 import myau.management.RotationState;
 import myau.module.modules.AntiDebuff;
 import myau.module.modules.KillAura;

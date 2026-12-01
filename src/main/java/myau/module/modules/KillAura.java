@@ -122,6 +122,8 @@ public class KillAura extends Module {
     private boolean ownsBlockInput;
     private boolean galeBlockRequested;
     private boolean blockTransitionPending;
+    private boolean autoBlockApsActive;
+    private boolean lastAutoBlockApsActive;
     private String blockPaused = "";
 
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"SINGLE", "SWITCH"});
@@ -208,13 +210,27 @@ public class KillAura extends Module {
             () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
     public final BooleanProperty autoBlockHudResetOnWorld = new BooleanProperty("auto-block-hud-reset-on-world", true,
             () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
-    public final IntProperty autoBlockHudOffsetY = new IntProperty("auto-block-hud-offset-y", 14, -120, 120,
+    public final IntProperty autoBlockHudOffsetY = new IntProperty("auto-block-hud-offset-y", 120, -150, 150,
             () -> this.isGaleAutoBlock() && this.autoBlockHud.getValue());
     public final FloatProperty swingRange = new FloatProperty("swing-range", 4.0F, 3.0F, 6.0F);
     public final FloatProperty attackRange = new FloatProperty("attack-range", 3.0F, 3.0F, 6.0F);
     public final IntProperty fov = new IntProperty("fov", 360, 30, 360);
     public final IntProperty minAps = new IntProperty("min-aps", 14, 1, 20);
     public final IntProperty maxAps = new IntProperty("max-aps", 14, 1, 20);
+    public final IntProperty autoBlockMinAps = new IntProperty(
+            "auto-block-min-aps",
+            14,
+            1,
+            20,
+            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8
+    );
+    public final IntProperty autoBlockMaxAps = new IntProperty(
+            "auto-block-max-aps",
+            14,
+            1,
+            20,
+            () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8
+    );
     public final IntProperty switchDelay = new IntProperty("switch-delay", 150, 0, 1000);
     public final ModeProperty rotations = new ModeProperty("rotations", 2, new String[]{"NONE", "LEGIT", "SILENT", "LOCK_VIEW"});
     public final ModeProperty moveFix = new ModeProperty("move-fix", 1, new String[]{"NONE", "SILENT", "STRICT"});
@@ -242,7 +258,28 @@ public class KillAura extends Module {
     }
 
     private long getAttackDelay() {
-        return 1000L / RandomUtil.nextLong(this.minAps.getValue(), this.maxAps.getValue());
+        int min = this.autoBlockApsActive ? this.autoBlockMinAps.getValue() : this.minAps.getValue();
+        int max = this.autoBlockApsActive ? this.autoBlockMaxAps.getValue() : this.maxAps.getValue();
+        if (min > max) {
+            int swap = min;
+            min = max;
+            max = swap;
+        }
+        return 1000L / RandomUtil.nextLong(Math.max(1, min), Math.max(1, max));
+    }
+
+    private void syncAttackDelayForApsMode(boolean useAutoBlockAps) {
+        this.autoBlockApsActive = useAutoBlockAps;
+        if (this.lastAutoBlockApsActive != useAutoBlockAps) {
+            this.lastAutoBlockApsActive = useAutoBlockAps;
+            if (this.attackDelay > 0L) {
+                int activeMin = Math.max(1, useAutoBlockAps ? this.autoBlockMinAps.getValue() : this.minAps.getValue());
+                long maxDelay = 1000L / activeMin;
+                if (this.attackDelay > maxDelay) {
+                    this.attackDelay = maxDelay;
+                }
+            }
+        }
     }
 
     private long getBlockHoldDuration() {
@@ -289,6 +326,7 @@ public class KillAura extends Module {
         this.blockTarget = null;
         this.lastBlockTick = Integer.MIN_VALUE;
         this.blocking = this.blockingSent = this.fakeBlocking = false;
+        this.autoBlockApsActive = false;
     }
 
     private void synchronizeAutoBlock() {
@@ -446,6 +484,7 @@ public class KillAura extends Module {
         if (!this.blockPaused.isEmpty()) {
             boolean wasUsing = this.ownsBlockInput && mc.thePlayer != null && this.isUsingSword();
             this.resetGaleBlock(true, this.blockWorld == mc.theWorld);
+            this.syncAttackDelayForApsMode(false);
             return !wasUsing;
         }
         boolean inputOk = this.galeBlockInputAllowed();
@@ -453,8 +492,10 @@ public class KillAura extends Module {
         boolean controlledBefore = this.ownsBlockInput;
         boolean right = PlayerUtil.isUsingItem();
         boolean suppressManual = inputOk && this.autoBlockRequireRightMouse.getValue();
+        boolean mouseControlled = this.autoBlockRequireLeftMouse.getValue() || this.autoBlockRequireRightMouse.getValue();
         boolean use;
         boolean allowAttack = !wasUsing;
+        boolean useAutoBlockAps;
         int tick = mc.thePlayer.ticksExisted;
         if (this.isAdaptiveAutoBlock()) {
             NetworkPlayerInfo info = mc.getNetHandler() == null ? null : mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
@@ -489,6 +530,7 @@ public class KillAura extends Module {
             use = inputOk && this.adaptiveBlock.isBlocking() || !suppressManual && right;
             allowAttack &= !inputOk || this.adaptiveBlock.allowsAttack();
             this.fakeBlocking = false;
+            useAutoBlockAps = inputOk && (this.ownsBlockInput || mouseControlled);
         } else {
             this.prepareBlockPackets();
             boolean hurtOk = (!this.autoBlockRequireDamage.getValue() || mc.thePlayer.hurtTime != 0)
@@ -517,9 +559,12 @@ public class KillAura extends Module {
             }
             this.ownsBlockInput = eligible || this.slinkyBlock.isBlocking();
             use = this.slinkyBlock.isBlocking() || !suppressManual && right;
+            boolean damageOk = !this.autoBlockRequireDamage.getValue() || mc.thePlayer.hurtTime != 0;
+            useAutoBlockAps = inputOk && (this.slinkyBlock.isBlocking() || mouseControlled || inRange && damageOk);
         }
         this.lastBlockTick = tick;
         this.blocking = this.ownsBlockInput || suppressManual;
+        this.syncAttackDelayForApsMode(useAutoBlockAps);
         if (this.ownsBlockInput || controlledBefore || suppressManual) {
             if (!use && wasUsing) {
                 this.releaseBlock();
@@ -919,6 +964,7 @@ public class KillAura extends Module {
         }
 
         if (!canEngage) {
+            this.syncAttackDelayForApsMode(false);
             return;
         }
 
@@ -1147,6 +1193,8 @@ public class KillAura extends Module {
                 }
             }
         }
+
+        this.syncAttackDelayForApsMode(this.blocking);
 
         boolean didAttack = this.attackTarget(event, canAttackThisTick);
         if (shouldStartBlock) {
@@ -1508,6 +1556,8 @@ public class KillAura extends Module {
         this.blockHoldRemaining = 0L;
         this.blockCooldownRemaining = 0L;
         this.blockStage = 0;
+        this.autoBlockApsActive = false;
+        this.lastAutoBlockApsActive = false;
     }
 
     @Override
@@ -1521,6 +1571,8 @@ public class KillAura extends Module {
         this.blockingSent = false;
         this.blocking = false;
         this.fakeBlocking = false;
+        this.autoBlockApsActive = false;
+        this.lastAutoBlockApsActive = false;
     }
 
     @Override
@@ -1544,6 +1596,14 @@ public class KillAura extends Module {
         } else if (this.maxAps.getName().equals(propertyName)) {
             if (this.minAps.getValue() > this.maxAps.getValue()) {
                 this.minAps.setValue(this.maxAps.getValue());
+            }
+        } else if (this.autoBlockMinAps.getName().equals(propertyName)) {
+            if (this.autoBlockMinAps.getValue() > this.autoBlockMaxAps.getValue()) {
+                this.autoBlockMaxAps.setValue(this.autoBlockMinAps.getValue());
+            }
+        } else if (this.autoBlockMaxAps.getName().equals(propertyName)) {
+            if (this.autoBlockMinAps.getValue() > this.autoBlockMaxAps.getValue()) {
+                this.autoBlockMinAps.setValue(this.autoBlockMaxAps.getValue());
             }
         }
     }

@@ -16,7 +16,7 @@ import myau.event.events.SafeWalkEvent;
 import myau.event.events.SendPacketEvent;
 import myau.event.events.SwapItemEvent;
 import myau.event.events.UpdateEvent;
-import myau.mixin.ISilentRotationHook;
+import myau.management.ISilentRotationHook;
 import myau.module.Module;
 import myau.module.modules.scaffold2.BridgeLineTracker;
 import myau.module.modules.scaffold2.Geometry;
