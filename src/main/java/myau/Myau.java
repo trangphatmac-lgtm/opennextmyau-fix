@@ -94,7 +94,7 @@ public class Myau {
             new KillAura(), new KnockbackDelay(), new LagRange(), new LightningTracker(), new LongJump(),
             new MCF(), new MoreKB(), new NameTags(), new NickHider(), new NoFall(),
             new NoHitDelay(), new NoHurtCam(), new NoJumpDelay(), new NoRotate(), new NoSlow(),
-            new Reach(), new Refill(), new SafeWalk(), new Scaffold(), new Scaffold2(),
+            new Reach(), new Refill(), new SafeWalk(), new Scaffold(), new SCA(),
             new Spammer(), new Speed(), new SpeedMine(), new Sprint(), new TargetHUD(),
             new TargetStrafe(), new ThrowAura(), new Timer(), new TimerRange(), new Tracers(),
             new Trajectories(), new Velocity(), new ViewClip(), new WTap(), new Xray()

@@ -42,7 +42,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
-public class Scaffold2 extends Module implements Scaffold2Modes.Host {
+public class SCA extends Module implements Scaffold2Modes.Host {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     // ==================== Core Settings ====================
@@ -258,8 +258,8 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         }
     }
 
-    public Scaffold2() {
-        super("Scaffold2", false, 0);
+    public SCA() {
+        super("SCA", false, 0);
         this.godBridgeMode.bindHost(this);
     }
 

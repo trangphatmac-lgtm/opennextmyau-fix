@@ -31,6 +31,27 @@ public class ModuleManager {
         return module.isEnabled() == targetState;
     }
 
+    public boolean setModuleEnabled(Module module, boolean enabled, boolean notify) {
+        if (module == null || module.isEnabled() == enabled) {
+            return false;
+        }
+        module.setEnabled(enabled);
+        if (module.isEnabled() != enabled) {
+            return false;
+        }
+        if (notify) {
+            HUD hud = (HUD) this.modules.get(HUD.class);
+            if (hud == null || hud.toggleAlerts.getValue()) {
+                String stateText = module.isEnabled() ? "&a&lON" : "&c&lOFF";
+                ChatUtil.sendFormatted(String.format("%s%s: %s&r", Myau.clientName, module.getName(), stateText));
+            }
+            if (hud != null && hud.toggleSounds.getValue()) {
+                SoundUtil.playSound("random.click");
+            }
+        }
+        return true;
+    }
+
     public void onRenderTick() {
         if (mc.theWorld == null || mc.thePlayer == null || mc.currentScreen != null) {
             for (Module module : this.modules.values()) {

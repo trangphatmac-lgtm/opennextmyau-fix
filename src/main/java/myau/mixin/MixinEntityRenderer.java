@@ -5,14 +5,8 @@ import myau.Myau;
 import myau.data.Box;
 import myau.event.events.PickEvent;
 import myau.event.events.RaytraceEvent;
-import myau.module.modules.AntiDebuff;
-import myau.module.modules.AutoBlockIn;
-import myau.module.modules.GhostHand;
-import myau.module.modules.KillAura;
-import myau.module.modules.NoHurtCam;
-import myau.module.modules.Scaffold;
-import myau.module.modules.Scaffold2;
-import myau.module.modules.ViewClip;
+import myau.module.modules.*;
+import myau.module.modules.SCA;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
@@ -63,7 +57,7 @@ public abstract class MixinEntityRenderer {
             this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
             this.mc.thePlayer.inventory.currentItem = slot;
         } else {
-            Scaffold2 scaffold2 = (Scaffold2) Myau.moduleManager.modules.get(Scaffold2.class);
+            SCA scaffold2 = (SCA) Myau.moduleManager.modules.get(SCA.class);
             if (scaffold2 != null && scaffold2.isEnabled() && (slot = scaffold2.getSpoofSlot()) >= 0) {
                 this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
                 this.mc.thePlayer.inventory.currentItem = slot;
@@ -109,7 +103,7 @@ public abstract class MixinEntityRenderer {
             this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
             this.mc.thePlayer.inventory.currentItem = slot;
         } else {
-            Scaffold2 scaffold2 = (Scaffold2) Myau.moduleManager.modules.get(Scaffold2.class);
+            SCA scaffold2 = (SCA) Myau.moduleManager.modules.get(SCA.class);
             if (scaffold2 != null && scaffold2.isEnabled() && (slot = scaffold2.getSpoofSlot()) >= 0) {
                 this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
                 this.mc.thePlayer.inventory.currentItem = slot;

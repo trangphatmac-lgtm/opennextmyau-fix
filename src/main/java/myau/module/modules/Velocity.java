@@ -194,7 +194,7 @@ public class Velocity extends Module {
         }
 
         Scaffold scaffold = (Scaffold) Myau.moduleManager.getModule(Scaffold.class);
-        Scaffold2 scaffold2 = (Scaffold2) Myau.moduleManager.getModule(Scaffold2.class);
+        SCA scaffold2 = (SCA) Myau.moduleManager.getModule(SCA.class);
         if (mc.thePlayer == null
                 || mc.currentScreen instanceof GuiInventory
                 || (scaffold != null && scaffold.isEnabled())

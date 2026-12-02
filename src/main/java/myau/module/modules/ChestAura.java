@@ -74,7 +74,7 @@ public class ChestAura extends Module {
                 this.scaffoldWasEnabled = true;
                 scaffold.setEnabled(false);
             }
-            Scaffold2 scaffold2 = (Scaffold2) Myau.moduleManager.getModule(Scaffold2.class);
+            SCA scaffold2 = (SCA) Myau.moduleManager.getModule(SCA.class);
             if (scaffold2 != null && scaffold2.isEnabled()) {
                 this.scaffold2WasEnabled = true;
                 scaffold2.setEnabled(false);
@@ -94,7 +94,7 @@ public class ChestAura extends Module {
             this.scaffoldWasEnabled = false;
         }
         if (this.scaffold2WasEnabled) {
-            Scaffold2 scaffold2 = (Scaffold2) Myau.moduleManager.getModule(Scaffold2.class);
+            SCA scaffold2 = (SCA) Myau.moduleManager.getModule(SCA.class);
             if (scaffold2 != null) {
                 scaffold2.setEnabled(true);
             }

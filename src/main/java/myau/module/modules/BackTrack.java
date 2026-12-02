@@ -265,7 +265,7 @@ public class BackTrack extends Module {
             return;
         }
         Module scaffold = Myau.moduleManager.getModule(Scaffold.class);
-        Module scaffold2 = Myau.moduleManager.getModule(Scaffold2.class);
+        Module scaffold2 = Myau.moduleManager.getModule(SCA.class);
         if ((scaffold != null && scaffold.isEnabled()) || (scaffold2 != null && scaffold2.isEnabled())) {
             this.setLagRangeEnabled(true);
             this.releaseAll();

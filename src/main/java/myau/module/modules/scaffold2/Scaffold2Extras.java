@@ -481,7 +481,7 @@ public final class Scaffold2Extras {
                 timer.mode.setValue(TIMER_MODE_HYPIXEL);
             }
             if (!timer.isEnabled()) {
-                timer.setEnabled(true);
+                Myau.moduleManager.setModuleEnabled(timer, true, true);
             }
         }
 
@@ -494,13 +494,13 @@ public final class Scaffold2Extras {
             if (timer != null) {
                 boolean shouldRemainEnabled = restoreTimerState && this.savedTimerEnabled;
                 if (!shouldRemainEnabled && timer.isEnabled()) {
-                    timer.setEnabled(false);
+                    Myau.moduleManager.setModuleEnabled(timer, false, true);
                 }
                 if (timer.mode.getValue() != this.savedTimerMode) {
                     timer.mode.setValue(this.savedTimerMode);
                 }
                 if (shouldRemainEnabled && !timer.isEnabled()) {
-                    timer.setEnabled(true);
+                    Myau.moduleManager.setModuleEnabled(timer, true, true);
                 }
             }
             this.savedTimerEnabled = false;
