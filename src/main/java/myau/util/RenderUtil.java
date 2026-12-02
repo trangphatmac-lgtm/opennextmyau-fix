@@ -260,6 +260,10 @@ public class RenderUtil {
         drawCircle(x, y, z, radius, segments, lineWidth, color);
     }
 
+    public static void drawFilledBox(AxisAlignedBB box, int red, int green, int blue) {
+        drawFilledBox(box, red, green, blue, 63);
+    }
+
     public static void drawFilledBox(AxisAlignedBB box, int red, int green, int blue, int alpha) {
         Tessellator tessellator = Tessellator.getInstance();
         WorldRenderer worldRenderer = tessellator.getWorldRenderer();
@@ -437,6 +441,19 @@ public class RenderUtil {
             .offset(x - entity.posX, y - entity.posY, z - entity.posZ);
         FRUSTUM.setPosition(viewEntity.posX, viewEntity.posY, viewEntity.posZ);
         return FRUSTUM.isBoundingBoxInFrustum(box);
+    }
+
+    public static boolean isInViewFrustum(AxisAlignedBB box, double expand) {
+        Entity viewEntity = mc.getRenderViewEntity();
+        if (viewEntity == null) {
+            return false;
+        }
+        FRUSTUM.setPosition(viewEntity.posX, viewEntity.posY, viewEntity.posZ);
+        return FRUSTUM.isBoundingBoxInFrustum(box.expand(expand, expand, expand));
+    }
+
+    public static double lerpDouble(double current, double previous, double t) {
+        return previous + (current - previous) * t;
     }
 
     public static void enableRenderState() {

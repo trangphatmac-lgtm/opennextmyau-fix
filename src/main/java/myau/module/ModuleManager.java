@@ -21,6 +21,10 @@ public class ModuleManager {
             .orElse(null);
     }
 
+    public Module getModule(Class<?> clazz) {
+        return this.modules.get(clazz);
+    }
+
     public boolean toggleModule(Module module) {
         boolean targetState = !module.isEnabled();
         module.setEnabled(targetState);

@@ -112,6 +112,10 @@ public class PlayerUtil {
         return true;
     }
 
+    public static boolean canMove(double offsetX, double offsetZ) {
+        return canMove(offsetX, -1.0, offsetZ);
+    }
+
     public static boolean canMove(double offsetX, double offsetY, double offsetZ) {
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox().offset(offsetX, offsetY, offsetZ);
         return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, box).isEmpty();

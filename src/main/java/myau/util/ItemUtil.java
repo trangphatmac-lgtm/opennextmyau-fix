@@ -15,6 +15,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.Item.ToolMaterial;
+import net.minecraft.item.ItemAppleGold;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemBow;
@@ -25,6 +26,7 @@ import net.minecraft.item.ItemEnderPearl;
 import net.minecraft.item.ItemFireball;
 import net.minecraft.item.ItemFishingRod;
 import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemPotion;
 import net.minecraft.item.ItemSnowball;
 import net.minecraft.item.ItemSpade;
@@ -57,6 +59,35 @@ public class ItemUtil {
             && !(item instanceof ItemEnderPearl)
             && (!(item instanceof ItemFood) || item == Items.spider_eye)
             && item != Items.nether_star;
+    }
+
+    public static boolean isNotSpecialItem(ItemStack stack) {
+        if (stack == null) {
+            return false;
+        }
+        Item item = stack.getItem();
+        if (item instanceof ItemPotion) {
+            List<PotionEffect> effects = ((ItemPotion) item).getEffects(stack);
+            return effects.stream().map(PotionEffect::getPotionID).noneMatch(GOOD_POTIONS::contains);
+        }
+        if (item instanceof ItemEnderPearl) {
+            return false;
+        }
+        if (item instanceof ItemFood && item != Items.spider_eye) {
+            return false;
+        }
+        if (item instanceof ItemMonsterPlacer) {
+            return false;
+        }
+        return item != Items.nether_star;
+    }
+
+    public static boolean isProjectile(ItemStack stack) {
+        if (stack == null || stack.stackSize < 1) {
+            return false;
+        }
+        Item item = stack.getItem();
+        return item instanceof ItemEgg || item instanceof ItemSnowball;
     }
 
     public static boolean isBlock(ItemStack stack) {
@@ -118,6 +149,35 @@ public class ItemUtil {
             }
         }
         return protection;
+    }
+
+    private static double getArmorProtectionExtended(ItemStack stack) {
+        double protection = 0.0;
+        if (stack != null && stack.getItem() instanceof ItemArmor) {
+            protection = ((ItemArmor) stack.getItem()).damageReduceAmount;
+            if (stack.isItemEnchanted()) {
+                protection += (double) EnchantmentHelper.getEnchantmentLevel(Enchantment.protection.effectId, stack) * 0.8;
+                protection += (double) EnchantmentHelper.getEnchantmentLevel(Enchantment.featherFalling.effectId, stack) * 0.05;
+                protection += (double) EnchantmentHelper.getEnchantmentLevel(Enchantment.projectileProtection.effectId, stack) * 0.01;
+            }
+        }
+        return protection;
+    }
+
+    public static double getBowAttackBonus(ItemStack stack) {
+        double attackBonus = 0.0;
+        if (stack != null && stack.getItem() instanceof ItemBow) {
+            attackBonus = 2.0;
+            if (stack.isItemEnchanted()) {
+                int power = EnchantmentHelper.getEnchantmentLevel(Enchantment.power.effectId, stack);
+                if (power > 0) {
+                    attackBonus += (double) (power + 1) * 0.25;
+                }
+                attackBonus += (double) EnchantmentHelper.getEnchantmentLevel(Enchantment.flame.effectId, stack) * 0.25;
+                attackBonus += (double) EnchantmentHelper.getEnchantmentLevel(Enchantment.infinity.effectId, stack) * 0.05;
+            }
+        }
+        return attackBonus;
     }
 
     public static int findSwordSlot(int startSlot, boolean checkDurability) {
@@ -210,6 +270,136 @@ public class ItemUtil {
         return bestSlot;
     }
 
+    public static int findSwordInInventorySlot(int startSlot, boolean checkDurability) {
+        int bestSlot = -1;
+        double bestAttackBonus = 0.0;
+        if (startSlot < 0) {
+            return bestSlot;
+        }
+        for (int i = 0; i < 36; ++i) {
+            int currentSlot = (startSlot + i) % 36;
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(currentSlot);
+            if (stack == null || !(stack.getItem() instanceof ItemSword)) {
+                continue;
+            }
+            if (checkDurability && stack.isItemDamaged() && stack.getMaxDamage() - stack.getItemDamage() < 30) {
+                continue;
+            }
+            double attackBonus = getAttackBonus(stack);
+            if (attackBonus > bestAttackBonus) {
+                bestSlot = currentSlot;
+                bestAttackBonus = attackBonus;
+            }
+        }
+        return bestSlot;
+    }
+
+    public static int findBowInventorySlot(int startSlot, boolean checkDurability) {
+        int bestSlot = -1;
+        double bestAttackBonus = 0.0;
+        if (startSlot < 0) {
+            return bestSlot;
+        }
+        for (int i = 0; i < 36; ++i) {
+            int currentSlot = (startSlot + i) % 36;
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(currentSlot);
+            if (stack == null || !(stack.getItem() instanceof ItemBow)) {
+                continue;
+            }
+            if (checkDurability && stack.isItemDamaged() && stack.getMaxDamage() - stack.getItemDamage() < 30) {
+                continue;
+            }
+            double attackBonus = getBowAttackBonus(stack);
+            if (attackBonus > bestAttackBonus) {
+                bestSlot = currentSlot;
+                bestAttackBonus = attackBonus;
+            }
+        }
+        return bestSlot;
+    }
+
+    public static int findArmorInventorySlot(int armorType, boolean checkDurability) {
+        int bestSlot = -1;
+        double bestProtection = 0.0;
+        for (int i = 0; i < 40; ++i) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(i);
+            if (stack == null || !(stack.getItem() instanceof ItemArmor)) {
+                continue;
+            }
+            if (((ItemArmor) stack.getItem()).armorType != armorType) {
+                continue;
+            }
+            if (checkDurability && stack.isItemDamaged() && stack.getMaxDamage() - stack.getItemDamage() < 30) {
+                continue;
+            }
+            double protection = getArmorProtectionExtended(stack);
+            if (protection >= bestProtection) {
+                bestSlot = i;
+                bestProtection = protection;
+            }
+        }
+        return bestSlot;
+    }
+
+    public static int findInventorySlot(String toolClass, int startSlot, boolean checkDurability) {
+        int bestSlot = -1;
+        float bestEfficiency = 1.0f;
+        if (startSlot < 0) {
+            return bestSlot;
+        }
+        for (int i = 0; i < 36; ++i) {
+            int currentSlot = (startSlot + i) % 36;
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(currentSlot);
+            if (stack == null || !(stack.getItem() instanceof ItemTool)) {
+                continue;
+            }
+            if (!stack.getItem().getToolClasses(stack).contains(toolClass)) {
+                continue;
+            }
+            if (checkDurability && stack.isItemDamaged() && stack.getMaxDamage() - stack.getItemDamage() < 30) {
+                continue;
+            }
+            float efficiency = getToolEfficiency(stack);
+            if (efficiency > bestEfficiency) {
+                bestSlot = currentSlot;
+                bestEfficiency = efficiency;
+            }
+        }
+        return bestSlot;
+    }
+
+    public static int findInventorySlot(int startSlot, ItemType itemType) {
+        int bestSlot = -1;
+        int maxStackSize = 0;
+        if (startSlot < 0) {
+            startSlot = 0;
+        }
+        for (int i = 0; i < 36; ++i) {
+            int currentSlot = (startSlot + i) % 36;
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(currentSlot);
+            if (stack == null || !itemType.contains(stack)) {
+                continue;
+            }
+            if (stack.stackSize > maxStackSize) {
+                bestSlot = currentSlot;
+                maxStackSize = stack.stackSize;
+            }
+        }
+        return bestSlot;
+    }
+
+    public static int findInventorySlot(ItemType itemType) {
+        int stackSize = 0;
+        for (int i = 0; i < 36; ++i) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(i);
+            if (stack == null || !itemType.contains(stack)) {
+                continue;
+            }
+            stackSize += stack.stackSize;
+        }
+        return stackSize;
+    }
+
     public static boolean isHoldingWeapon() {
         ItemStack stack = mc.thePlayer.getHeldItem();
         if (stack == null) {
@@ -277,5 +467,40 @@ public class ItemUtil {
     public static boolean isHoldingFireball() {
         ItemStack stack = mc.thePlayer.getHeldItem();
         return stack != null && stack.stackSize >= 1 && stack.getItem() instanceof ItemFireball;
+    }
+
+    public enum ItemType {
+        Block {
+            @Override
+            public boolean contains(ItemStack itemStack) {
+                return isBlock(itemStack);
+            }
+        },
+        Projectile {
+            @Override
+            public boolean contains(ItemStack itemStack) {
+                return isProjectile(itemStack);
+            }
+        },
+        FishRod {
+            @Override
+            public boolean contains(ItemStack itemStack) {
+                return itemStack.getItem() instanceof ItemFishingRod;
+            }
+        },
+        GoldApple {
+            @Override
+            public boolean contains(ItemStack itemStack) {
+                return itemStack.getItem() instanceof ItemAppleGold;
+            }
+        },
+        Arrow {
+            @Override
+            public boolean contains(ItemStack itemStack) {
+                return itemStack.getItem() == Items.arrow;
+            }
+        };
+
+        public abstract boolean contains(ItemStack itemStack);
     }
 }

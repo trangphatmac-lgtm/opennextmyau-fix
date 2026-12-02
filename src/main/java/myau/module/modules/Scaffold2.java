@@ -204,6 +204,13 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
     public final BooleanProperty clutch = new BooleanProperty("clutch", true);
     public final FloatProperty clutchSpeed = new FloatProperty("clutch-speed", 90.0F, 1.0F, 180.0F, this.clutch::getValue);
     public final FloatProperty clutchDistance = new FloatProperty("clutch-distance", 0.2F, 0.05F, 0.6F, this.clutch::getValue);
+    public final BooleanProperty clutchStuck = new BooleanProperty("clutch-stuck", false, this.clutch::getValue);
+    public final IntProperty clutchEyeTick = new IntProperty("clutch-eye-tick", 1, 1, 20, this.clutch::getValue);
+    public final IntProperty clutchHeightTick = new IntProperty("clutch-height-tick", 2, 1, 20, this.clutch::getValue);
+    public final FloatProperty clutchGroundDistance = new FloatProperty("clutch-ground-distance", 4.0F, 0.5F, 20.0F, this.clutch::getValue);
+    public final FloatProperty clutchStuckTime = new FloatProperty(
+        "clutch-stuck-time", 5.0F, 0.5F, 30.0F, () -> this.clutch.getValue() && this.clutchStuck.getValue()
+    );
 
     // ==================== Runtime Subsystems & State ====================
     private final RotationSystem.ScaffoldRotationManager rotationManager = new RotationSystem.ScaffoldRotationManager();
@@ -216,6 +223,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
     private final Scaffold2Extras.SneakController sneakController = new Scaffold2Extras.SneakController();
     private final Scaffold2Extras.TellyController tellyController = new Scaffold2Extras.TellyController();
     private final Scaffold2Extras.StrafeController strafeController = new Scaffold2Extras.StrafeController();
+    private final Scaffold2Extras.ClutchController clutchController = new Scaffold2Extras.ClutchController();
 
     private final Scaffold2Modes.NormalMode normalMode = new Scaffold2Modes.NormalMode();
     private final Scaffold2Modes.ExpandMode expandMode = new Scaffold2Modes.ExpandMode();
@@ -236,6 +244,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
     private boolean hypixel2StepUp = false;
     private Block selectedBlock = null;
     private PlacementEngine.BlockPlacement currentTarget = null;
+    private RotationSystem.Rotation currentTargetRotation = null;
     private Geometry.Line currentBridgeLine = null;
     private MoveInput.DirectionalInput lastMovementInput = MoveInput.NONE;
 
@@ -560,6 +569,9 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
             this.clutch.getValue(),
             this.clutchSpeed.getValue(),
             this.clutchDistance.getValue(),
+            this.clutchEyeTick.getValue(),
+            this.clutchHeightTick.getValue(),
+            this.currentTarget,
             this.rotationManager
         );
         // Variance jitter wrapper
@@ -611,6 +623,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
 
         this.currentTarget = this.searchPlacementForTechnique(pos, predictSneak, line, stack);
         RotationSystem.Rotation targetRot = this.targetRotationForTechnique(this.currentTarget);
+        this.currentTargetRotation = targetRot;
         if (targetRot != null) {
             this.rotationManager.requestRotation(this.buildRotationPlan(targetRot));
         }
@@ -663,6 +676,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
                     () -> {
                         this.onBlockSuccessfullyPlaced(target.placedBlock);
                         this.currentTarget = null;
+                        this.currentTargetRotation = null;
                         placed[0] = true;
                         return true;
                     },
@@ -705,6 +719,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         this.selectedBlock = null;
         this.edgeSafetySneakTicks = 0;
         this.currentTarget = null;
+        this.currentTargetRotation = null;
         this.hypixel2ExtraPlaced = false;
         this.hypixel2StepUp = false;
         this.climbedWhileAirborne = false;
@@ -755,6 +770,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         this.safeWalkOnEdgeController.reset(this.safeEdgeDistMin.getValue(), this.safeEdgeDistMax.getValue());
         this.sprintController.onEnable();
         this.strafeController.onEnable();
+        this.clutchController.reset();
         this.breezilyMode.reset();
         this.hypixelKeepYMode.onEnable();
         this.hypixelSprintMode.onEnable();
@@ -764,6 +780,8 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
     public void onDisabled() {
         this.disableAutoF5();
         this.resetTransientState();
+        this.clutchController.stopStuck(true);
+        this.clutchController.reset();
         this.sprintController.onDisable();
         this.strafeController.onDisable(this.strafe.getValue(), this.strafeHypixel.getValue());
         this.safeWalkOnEdgeController.reset(this.safeEdgeDistMin.getValue(), this.safeEdgeDistMax.getValue());
@@ -782,6 +800,11 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
                 this.disableAutoF5();
             }
         }
+        if (("clutch".equals(propertyName) || "clutch-stuck".equals(propertyName))
+            && (!this.clutch.getValue() || !this.clutchStuck.getValue())) {
+            this.clutchController.stopStuck(true);
+            this.clutchController.reset();
+        }
     }
 
     // ==================== Event Handlers ====================
@@ -790,6 +813,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         PlayerSimulation.onTickUpdate();
 
         if (!this.isEnabled()) {
+            this.clutchController.stopStuck(true);
             if (this.rotationManager.getCurrentRotation() != null || this.rotationManager.getEffectivePlan() != null) {
                 this.rotationManager.update();
                 RotationSystem.Rotation rot = this.rotationManager.getCurrentRotation();
@@ -803,6 +827,7 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
 
         if (!this.isReady()) {
             this.placeDelayTicks = 0;
+            this.clutchController.stopStuck(false);
             return;
         }
 
@@ -830,6 +855,8 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
                 this.applyRotationToUpdateEvent(event, rot, plan.movementCorrection);
             }
         } else {
+            this.currentTarget = null;
+            this.currentTargetRotation = null;
             RotationSystem.Rotation rot = this.hypixelSprintMode.onPreMotion(this);
             if (rot != null) {
                 this.applyRotationToUpdateEvent(event, rot, this.getMovementCorrection());
@@ -856,11 +883,27 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         if (!mc.thePlayer.onGround && mc.gameSettings.keyBindJump.isKeyDown()) {
             this.climbedWhileAirborne = true;
         }
+        if (this.clutchController.isStuckActive()) {
+            this.placeDelayTicks = 0;
+        }
         if (this.placeDelayTicks > 0) {
             this.placeDelayTicks--;
         } else if (this.technique.getValue() != 5) {
             this.runPlacementTick();
         }
+
+        this.clutchController.updateStuck(
+            this.clutch.getValue(),
+            this.clutchStuck.getValue(),
+            this.clutchEyeTick.getValue(),
+            this.clutchHeightTick.getValue(),
+            this.clutchGroundDistance.getValue(),
+            this.clutchStuckTime.getValue(),
+            this.currentTarget,
+            this.currentTargetRotation,
+            this.getAvailableBlockCount(),
+            this.rotationManager
+        );
     }
 
     @EventTarget(priority = 50)
@@ -1146,6 +1189,8 @@ public class Scaffold2 extends Module implements Scaffold2Modes.Host {
         this.silentHotbar.onWorldLoad();
         this.rotationManager.resetAll();
         this.sprintController.onWorldLoad();
+        this.clutchController.stopStuck(false);
+        this.clutchController.reset();
         if (this.isEnabled()) {
             this.resetTransientState();
             this.autoF5Applied = false;

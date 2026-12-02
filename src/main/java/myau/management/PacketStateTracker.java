@@ -1,5 +1,7 @@
 package myau.management;
 
+import myau.event.EventTarget;
+import myau.event.events.PostTickEvent;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
@@ -9,6 +11,9 @@ import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.network.play.client.C0APacketAnimation;
 
 public class PacketStateTracker {
+    private static final long COMBAT_TIMEOUT = 5000L;
+    private long lastCombatActionTime = 0L;
+    private boolean inCombat = false;
     public boolean attacked = false;
     public boolean digging = false;
     public boolean placing = false;
@@ -18,6 +23,7 @@ public class PacketStateTracker {
     public void onPacket(Packet<?> packet) {
         if (packet instanceof C02PacketUseEntity) {
             this.attacked = true;
+            this.updateCombatState();
         }
         if (packet instanceof C07PacketPlayerDigging) {
             this.digging = true;
@@ -30,6 +36,7 @@ public class PacketStateTracker {
         }
         if (packet instanceof C0APacketAnimation) {
             this.swung = true;
+            this.updateCombatState();
         }
         if (packet instanceof C03PacketPlayer) {
             this.attacked = false;
@@ -37,6 +44,22 @@ public class PacketStateTracker {
             this.placing = false;
             this.swappedSlot = false;
             this.swung = false;
+        }
+    }
+
+    private void updateCombatState() {
+        this.lastCombatActionTime = System.currentTimeMillis();
+        this.inCombat = true;
+    }
+
+    public boolean isInCombat() {
+        return this.inCombat;
+    }
+
+    @EventTarget
+    public void onPostTick(PostTickEvent event) {
+        if (this.inCombat && System.currentTimeMillis() - this.lastCombatActionTime > COMBAT_TIMEOUT) {
+            this.inCombat = false;
         }
     }
 }

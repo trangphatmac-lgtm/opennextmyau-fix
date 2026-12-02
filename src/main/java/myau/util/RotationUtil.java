@@ -30,6 +30,10 @@ public class RotationUtil {
         return delta * (0.5f + 0.5f * (1.0f - MathHelper.clamp_float(smoothing, 0.0f, 1.0f)));
     }
 
+    public static float quantizeAngle(float angle) {
+        return (float) ((double) angle - (double) angle % (double) 0.0096f);
+    }
+
     public static float quantizeAngle(float targetAngle, float currentAngle) {
         float delta = MathHelper.wrapAngleTo180_float(targetAngle - currentAngle);
         float sensitivity = mc.gameSettings.mouseSensitivity * 0.6f + 0.2f;
@@ -48,6 +52,33 @@ public class RotationUtil {
         float[] rotations = getRotations(deltaX, deltaY, deltaZ);
         rotations[1] += 10.0f * MathHelper.clamp_float((float) ((eyePos.yCoord - center.yCoord) / (center.yCoord - box.minY)), -0.5f, 0.5f);
         return rotations;
+    }
+
+    public static float[] getRotationsToBox(AxisAlignedBB boundingBox, float yaw, float pitch, float maxAngle, float smoothFactor) {
+        Vec3 eyePos = mc.thePlayer.getPositionEyes(1.0f);
+        double minTargetY = boundingBox.minY + 0.05 * (boundingBox.maxY - boundingBox.minY);
+        double maxTargetY = boundingBox.minY + 0.75 * (boundingBox.maxY - boundingBox.minY);
+        double deltaX = (boundingBox.minX + boundingBox.maxX) / 2.0 - eyePos.xCoord;
+        double deltaY = eyePos.yCoord >= maxTargetY ? maxTargetY - eyePos.yCoord : (eyePos.yCoord <= minTargetY ? minTargetY - eyePos.yCoord : 0.0);
+        double deltaZ = (boundingBox.minZ + boundingBox.maxZ) / 2.0 - eyePos.zCoord;
+        return getRotations(deltaX, deltaY, deltaZ, yaw, pitch, maxAngle, smoothFactor);
+    }
+
+    public static float[] getRotationsTo(double targetX, double targetY, double targetZ, float currentYaw, float currentPitch) {
+        return getRotations(targetX, targetY, targetZ, currentYaw, currentPitch, 180.0f, 0.0f);
+    }
+
+    public static float[] getRotations(double targetX, double targetY, double targetZ, float currentYaw, float currentPitch, float maxAngle, float smoothFactor) {
+        double horizontalDistance = Math.sqrt(targetX * targetX + targetZ * targetZ);
+        float yawDelta = MathHelper.wrapAngleTo180_float((float) (Math.atan2(targetZ, targetX) * 180.0 / Math.PI) - 90.0f - currentYaw);
+        float pitchDelta = MathHelper.wrapAngleTo180_float((float) (-Math.atan2(targetY, horizontalDistance) * 180.0 / Math.PI) - currentPitch);
+        yawDelta = Math.abs(yawDelta) <= 1.0f ? 0.0f : smoothAngleJitter(clampAngle(yawDelta, maxAngle), smoothFactor);
+        pitchDelta = Math.abs(pitchDelta) <= 1.0f ? 0.0f : smoothAngleJitter(clampAngle(pitchDelta, maxAngle), smoothFactor);
+        return new float[]{quantizeAngle(currentYaw + yawDelta), quantizeAngle(currentPitch + pitchDelta)};
+    }
+
+    private static float smoothAngleJitter(float angle, float smoothFactor) {
+        return angle * (0.5f + 0.5f * (1.0f - Math.max(0.0f, Math.min(1.0f, smoothFactor + RandomUtil.nextFloat(-0.1f, 0.1f)))));
     }
 
     public static float[] getRotations(double deltaX, double deltaY, double deltaZ) {

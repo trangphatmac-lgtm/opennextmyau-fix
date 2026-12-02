@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import myau.Myau;
+import myau.module.modules.AntiBot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.network.NetworkPlayerInfo;
@@ -66,6 +67,9 @@ public class TeamUtil {
     public static boolean isBot(EntityPlayer player) {
         if (player == mc.thePlayer) {
             return false;
+        }
+        if (Myau.moduleManager != null && AntiBot.isBot(player)) {
+            return true;
         }
         NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(player.getName());
         if (info == null) {

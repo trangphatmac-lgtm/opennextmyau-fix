@@ -120,6 +120,10 @@ public class MoveUtil {
         return 0;
     }
 
+    public static int getSpeedLevel() {
+        return getSpeedEffect();
+    }
+
     public static int getSpeedTime() {
         if (mc.thePlayer.isPotionActive(Potion.moveSpeed)) {
             return mc.thePlayer.getActivePotionEffect(Potion.moveSpeed).getDuration();
@@ -192,6 +196,72 @@ public class MoveUtil {
         if (mc.thePlayer.movementInput.sneak) {
             mc.thePlayer.movementInput.moveForward *= 0.3f;
             mc.thePlayer.movementInput.moveStrafe *= 0.3f;
+        }
+    }
+
+    public static boolean isMoving() {
+        return mc.thePlayer.movementInput.moveForward != 0.0f
+            || mc.thePlayer.movementInput.moveStrafe != 0.0f
+            || Math.abs(mc.thePlayer.motionX) > 0.01
+            || Math.abs(mc.thePlayer.motionZ) > 0.01;
+    }
+
+    public static double direction(float rotationYaw, final double moveForward, final double moveStrafing) {
+        if (moveForward < 0.0f) {
+            rotationYaw += 180.0f;
+        }
+        float forward = 1.0f;
+        if (moveForward < 0.0f) {
+            forward = -0.5f;
+        } else if (moveForward > 0.0f) {
+            forward = 0.5f;
+        }
+        if (moveStrafing > 0.0f) {
+            rotationYaw -= 90.0f * forward;
+        }
+        if (moveStrafing < 0.0f) {
+            rotationYaw += 90.0f * forward;
+        }
+        return Math.toRadians(rotationYaw);
+    }
+
+    public static double wrappedDifference(double number1, double number2) {
+        return Math.min(
+            Math.abs(number1 - number2),
+            Math.min(
+                Math.abs(number1 - 360.0) - Math.abs(number2 - 0.0),
+                Math.abs(number2 - 360.0) - Math.abs(number1 - 0.0)
+            )
+        );
+    }
+
+    public static void fixMovement(final float yaw) {
+        final float forward = mc.thePlayer.movementInput.moveForward;
+        final float strafe = mc.thePlayer.movementInput.moveStrafe;
+        if (forward == 0.0f && strafe == 0.0f) {
+            return;
+        }
+        final double angle = MathHelper.wrapAngleTo180_double(
+            Math.toDegrees(direction(mc.thePlayer.rotationYaw, forward, strafe))
+        );
+        float closestForward = 0.0f;
+        float closestStrafe = 0.0f;
+        double closestDifference = Double.MAX_VALUE;
+        for (float predictedForward = -1.0f; predictedForward <= 1.0f; predictedForward += 1.0f) {
+            for (float predictedStrafe = -1.0f; predictedStrafe <= 1.0f; predictedStrafe += 1.0f) {
+                if (predictedStrafe == 0.0f && predictedForward == 0.0f) {
+                    continue;
+                }
+                final double predictedAngle = MathHelper.wrapAngleTo180_double(
+                    Math.toDegrees(direction(yaw, predictedForward, predictedStrafe))
+                );
+                final double difference = wrappedDifference(angle, predictedAngle);
+                if (difference < closestDifference) {
+                    closestDifference = difference;
+                    closestForward = predictedForward;
+                    closestStrafe = predictedStrafe;
+                }
+            }
         }
     }
 }

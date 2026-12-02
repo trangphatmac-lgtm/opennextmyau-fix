@@ -8,6 +8,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import myau.Myau;
 import myau.mixin.IAccessorEntityLivingBase;
 import myau.module.modules.NoSlow;
+import myau.module.modules.Timer;
 import myau.util.PacketUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.Packet;
@@ -313,19 +314,63 @@ public final class Scaffold2Extras {
     }
 
     public static final class ClutchController {
+        public static final double CLUTCH_REACH = 4.5;
+        private static final int TIMER_MODE_HYPIXEL = 1;
+
+        private boolean stuckActive = false;
+        private boolean stuckTimedOut = false;
+        private long stuckStartedAtNanos = 0L;
+        private boolean savedTimerEnabled = false;
+        private int savedTimerMode = 0;
+
+        public boolean isStuckActive() {
+            return this.stuckActive;
+        }
+
+        public void reset() {
+            this.stuckActive = false;
+            this.stuckTimedOut = false;
+            this.stuckStartedAtNanos = 0L;
+        }
+
+        private static Timer getTimerModule() {
+            if (Myau.moduleManager == null) {
+                return null;
+            }
+            return (Timer) Myau.moduleManager.modules.get(Timer.class);
+        }
+
+        public static boolean hasPlaceableBlockInRange(PlacementEngine.BlockPlacement target, int availableBlockCount) {
+            if (mc.thePlayer == null || target == null || availableBlockCount <= 0) {
+                return false;
+            }
+            Vec3 eyePos = mc.thePlayer.getPositionEyes(1.0F);
+            Vec3 hitCenter = VecMath.add(
+                VecMath.atCenterOf(target.interactedBlockPos),
+                target.direction.getFrontOffsetX() * 0.5,
+                target.direction.getFrontOffsetY() * 0.5,
+                target.direction.getFrontOffsetZ() * 0.5
+            );
+            return VecMath.distanceToSqr(eyePos, hitCenter) <= CLUTCH_REACH * CLUTCH_REACH;
+        }
+
         public static boolean isClutching(
             boolean enabled,
             float clutchDistance,
+            int eyeTicks,
+            int heightTicks,
+            PlacementEngine.BlockPlacement placement,
             RotationSystem.Rotation target,
             RotationSystem.ScaffoldRotationManager rotMgr
         ) {
             if (!enabled || mc.thePlayer == null || target == null) {
                 return false;
             }
-            if (!PlayerSimulation.isMovingInput(mc.thePlayer)) {
-                return false;
-            }
-            if (!PlayerSimulation.isCloseToEdge(mc.thePlayer, clutchDistance)) {
+            BlockPos supportPos = placement != null ? placement.interactedBlockPos : null;
+            boolean edgeOrPredictedDanger = PlayerSimulation.isCloseToEdge(mc.thePlayer, clutchDistance)
+                || (supportPos != null
+                    && PlayerSimulation.isPredictedClutchDanger(mc.thePlayer, eyeTicks, heightTicks, supportPos, CLUTCH_REACH));
+            if (!edgeOrPredictedDanger) {
                 return false;
             }
             return rotMgr.getServerRotation().angleTo(target) > 1.0F;
@@ -336,6 +381,9 @@ public final class Scaffold2Extras {
             final boolean enabled,
             final float clutchSpeed,
             final float clutchDistance,
+            final int eyeTicks,
+            final int heightTicks,
+            final PlacementEngine.BlockPlacement placement,
             final RotationSystem.ScaffoldRotationManager rotMgr
         ) {
             if (!enabled) {
@@ -343,7 +391,7 @@ public final class Scaffold2Extras {
             }
             final List<RotationSystem.RotationModifier> orig = plan.modifiers;
             return RotationSystem.wrapWithModifier(plan, (p, current, target) -> {
-                if (isClutching(true, clutchDistance, target, rotMgr)) {
+                if (isClutching(true, clutchDistance, eyeTicks, heightTicks, placement, target, rotMgr)) {
                     float step = Math.min(clutchSpeed, current.angleTo(target));
                     return current.towards(target, step, step);
                 }
@@ -353,6 +401,110 @@ public final class Scaffold2Extras {
                 }
                 return out;
             });
+        }
+
+        public void updateStuck(
+            boolean clutchEnabled,
+            boolean clutchStuckEnabled,
+            int eyeTicks,
+            int heightTicks,
+            float groundDistance,
+            float stuckTimeSeconds,
+            PlacementEngine.BlockPlacement placement,
+            RotationSystem.Rotation targetRotation,
+            int availableBlockCount,
+            RotationSystem.ScaffoldRotationManager rotMgr
+        ) {
+            if (!clutchEnabled || !clutchStuckEnabled || mc.thePlayer == null || mc.theWorld == null) {
+                this.stopStuck(true);
+                this.stuckTimedOut = false;
+                return;
+            }
+
+            boolean groundBeyond = PlayerSimulation.isGroundBeyondDistance(mc.thePlayer, groundDistance);
+            if (!groundBeyond) {
+                this.stopStuck(true);
+                this.stuckTimedOut = false;
+                return;
+            }
+
+            boolean shouldStuck = targetRotation != null
+                && hasPlaceableBlockInRange(placement, availableBlockCount)
+                && rotMgr.getServerRotation().angleTo(targetRotation) > 1.0F
+                && PlayerSimulation.isPredictedClutchDanger(
+                    mc.thePlayer,
+                    eyeTicks,
+                    heightTicks,
+                    placement.interactedBlockPos,
+                    CLUTCH_REACH
+                );
+
+            if (!shouldStuck) {
+                this.stopStuck(true);
+                return;
+            }
+
+            if (this.stuckActive) {
+                long maxStuckNanos = (long) (stuckTimeSeconds * 1_000_000_000.0);
+                if (System.nanoTime() - this.stuckStartedAtNanos >= maxStuckNanos) {
+                    this.stopStuck(true);
+                    this.stuckTimedOut = true;
+                    return;
+                }
+                this.ensureTimerHypixelMode();
+                return;
+            }
+
+            if (!this.stuckTimedOut) {
+                this.startStuck();
+            }
+        }
+
+        private void startStuck() {
+            Timer timer = getTimerModule();
+            if (timer == null) {
+                return;
+            }
+            this.savedTimerEnabled = timer.isEnabled();
+            this.savedTimerMode = timer.mode.getValue();
+            this.stuckStartedAtNanos = System.nanoTime();
+            this.stuckActive = true;
+            this.ensureTimerHypixelMode();
+        }
+
+        private void ensureTimerHypixelMode() {
+            Timer timer = getTimerModule();
+            if (timer == null) {
+                return;
+            }
+            if (timer.mode.getValue() != TIMER_MODE_HYPIXEL) {
+                timer.mode.setValue(TIMER_MODE_HYPIXEL);
+            }
+            if (!timer.isEnabled()) {
+                timer.setEnabled(true);
+            }
+        }
+
+        public void stopStuck(boolean restoreTimerState) {
+            if (!this.stuckActive) {
+                return;
+            }
+            this.stuckActive = false;
+            Timer timer = getTimerModule();
+            if (timer != null) {
+                boolean shouldRemainEnabled = restoreTimerState && this.savedTimerEnabled;
+                if (!shouldRemainEnabled && timer.isEnabled()) {
+                    timer.setEnabled(false);
+                }
+                if (timer.mode.getValue() != this.savedTimerMode) {
+                    timer.mode.setValue(this.savedTimerMode);
+                }
+                if (shouldRemainEnabled && !timer.isEnabled()) {
+                    timer.setEnabled(true);
+                }
+            }
+            this.savedTimerEnabled = false;
+            this.savedTimerMode = 0;
         }
     }
 

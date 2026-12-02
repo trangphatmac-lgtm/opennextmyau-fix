@@ -14,6 +14,7 @@ import myau.event.events.UpdateEvent;
 import myau.management.RotationState;
 import myau.mixin.IAccessorPlayerControllerMP;
 import myau.module.Module;
+import myau.property.properties.BooleanProperty;
 import myau.property.properties.FloatProperty;
 import myau.property.properties.ModeProperty;
 import myau.property.properties.PercentProperty;
@@ -32,37 +33,40 @@ import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 public class LongJump extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private final TimerUtil fireballTimer = new TimerUtil();
-    private final TimerUtil timeoutTimer = new TimerUtil();
-    private boolean jumping = false;
-    private int jumpTicks = 0;
-    private int jumpStage = 0;
-    private boolean rotated = false;
-    private boolean thrown = false;
-    private int previousSlot = -1;
+    private final TimerUtil jumpTimer = new TimerUtil();
+    private boolean isJumping = false;
+    private int tickCounter = 0;
+    private int jumpModeStage = 0;
+    private boolean readyToUseFireball = false;
+    private boolean fireballLaunched = false;
+    private int savedHotbarSlot = -1;
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FIREBALL", "FIREBALL_MANUAL", "FIREBALL_HIGH", "FIREBALL_FLAT"});
     public final FloatProperty motion = new FloatProperty("motion", 1.0F, 1.0F, 20.0F);
     public final FloatProperty speedMotion = new FloatProperty("speed-motion", 1.0F, 1.0F, 20.0F);
     public final PercentProperty strafe = new PercentProperty("strafe", 0);
+    public final BooleanProperty onyaw = new BooleanProperty("yaw", false);
 
     public LongJump() {
         super("LongJump", false, 0);
     }
 
-    private int findFireballSlot() {
+    private int findFireballInHotbar() {
         if (mc.thePlayer == null) {
             return -1;
         }
-        for (int slot = 0; slot < 9; ++slot) {
-            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(i);
             if (stack != null && stack.getItem() instanceof ItemFireball) {
-                return slot;
+                return i;
             }
         }
         return -1;
     }
 
-    private double getMotionMultiplier() {
-        return MoveUtil.getSpeedEffect() > 0 ? (double) this.speedMotion.getValue() : (double) this.motion.getValue();
+    private double getMotionFactor() {
+        return MoveUtil.getSpeedLevel() > 0
+                ? (double) this.speedMotion.getValue()
+                : (double) this.motion.getValue();
     }
 
     public boolean canStartJump() {
@@ -70,31 +74,38 @@ public class LongJump extends Module {
         return currentMode == 0 || currentMode == 2 || currentMode == 3;
     }
 
+    public boolean isAutoMode() {
+        return this.canStartJump();
+    }
+
     public boolean isManualMode() {
         return this.mode.getValue() == 1;
     }
 
+    public boolean isLongJumpMode() {
+        return this.isAutoMode() || this.isManualMode();
+    }
+
     public boolean isFireballMode() {
-        return this.canStartJump() || this.isManualMode();
+        return this.isLongJumpMode();
     }
 
     public boolean isWaitingForFireball() {
-        return !this.fireballTimer.hasTimeElapsed(1000L) && !this.jumping;
+        return !this.fireballTimer.hasTimeElapsed(1000L) && !this.isJumping;
     }
 
     public boolean isJumping() {
-        return this.jumping;
+        return this.isJumping;
     }
 
     @EventTarget(priority = 100)
     public void onKnockback(KnockbackEvent event) {
-        if (!this.isEnabled() || event.isCancelled()) {
-            return;
-        }
-        if ((this.isManualMode() || this.canStartJump()) && this.isWaitingForFireball()) {
-            event.setCancelled(true);
-            this.jumping = true;
-            this.jumpTicks = 0;
+        if (this.isEnabled() && !event.isCancelled()) {
+            if ((this.isManualMode() || this.isAutoMode()) && this.isWaitingForFireball()) {
+                event.setCancelled(true);
+                this.isJumping = true;
+                this.tickCounter = 0;
+            }
         }
     }
 
@@ -103,24 +114,24 @@ public class LongJump extends Module {
         if (!this.isEnabled()) {
             return;
         }
-        if (this.canStartJump() && !this.thrown && this.rotated) {
-            int fireballSlot = this.findFireballSlot();
-            if (fireballSlot != -1) {
-                this.previousSlot = mc.thePlayer.inventory.currentItem;
-                mc.thePlayer.inventory.currentItem = fireballSlot;
+        if (this.isAutoMode() && !this.fireballLaunched && this.readyToUseFireball) {
+            int slot = this.findFireballInHotbar();
+            if (slot != -1) {
+                this.savedHotbarSlot = mc.thePlayer.inventory.currentItem;
+                mc.thePlayer.inventory.currentItem = slot;
                 ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
                 PacketUtil.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.getHeldItem()));
                 this.fireballTimer.reset();
-                this.thrown = true;
+                this.fireballLaunched = true;
             }
         }
     }
 
     @EventTarget(priority = 100)
     public void onPostTick(PostTickEvent event) {
-        if (this.previousSlot != -1) {
-            mc.thePlayer.inventory.currentItem = this.previousSlot;
-            this.previousSlot = -1;
+        if (this.savedHotbarSlot != -1) {
+            mc.thePlayer.inventory.currentItem = this.savedHotbarSlot;
+            this.savedHotbarSlot = -1;
         }
     }
 
@@ -129,70 +140,66 @@ public class LongJump extends Module {
         if (!this.isEnabled()) {
             return;
         }
-        if (this.isFireballMode() && this.jumping) {
-            ++this.jumpTicks;
-            if (this.jumpTicks == 1) {
+        if (this.isLongJumpMode() && this.isJumping) {
+            this.tickCounter++;
+            if (this.tickCounter == 1) {
                 switch (this.mode.getValue()) {
                     case 0:
                     case 1:
-                        this.jumpStage = 0;
+                        this.jumpModeStage = 0;
                         break;
                     case 2:
-                        this.jumpStage = 1;
+                        this.jumpModeStage = 1;
                         break;
                     case 3:
-                        this.jumpStage = MoveUtil.isForwardPressed() ? 2 : 1;
+                        this.jumpModeStage = MoveUtil.isForwardPressed() ? 2 : 1;
                         break;
                 }
             }
-            if (this.jumpTicks == 2 && MoveUtil.isForwardPressed()) {
-                MoveUtil.setSpeed(MoveUtil.getSpeed() * this.getMotionMultiplier());
+            if (this.tickCounter == 2 && MoveUtil.isForwardPressed()) {
+                MoveUtil.setSpeed(MoveUtil.getSpeed() * this.getMotionFactor());
             }
-            if (this.jumpTicks >= 1 && this.jumpTicks <= 30) {
-                switch (this.jumpStage) {
+            if (this.tickCounter >= 1 && this.tickCounter <= 30) {
+                switch (this.jumpModeStage) {
                     case 1:
-                        if (this.jumpTicks == 1) {
+                        if (this.tickCounter == 1) {
                             mc.thePlayer.motionY *= 0.75;
                         } else {
-                            double nextMotionY = mc.thePlayer.motionY / (double) 0.98F + 0.055;
-                            if (nextMotionY > 0.0) {
-                                mc.thePlayer.motionY = nextMotionY;
+                            double motionY = mc.thePlayer.motionY / 0.98F + 0.055;
+                            if (motionY > 0.0) {
+                                mc.thePlayer.motionY = motionY;
                             }
                         }
                         break;
                     case 2:
-                        if (this.jumpTicks == 1) {
+                        if (this.tickCounter == 1) {
                             mc.thePlayer.motionY *= 0.75;
                         } else {
-                            mc.thePlayer.motionY = 0.01 + (double) this.jumpTicks * 0.003;
+                            mc.thePlayer.motionY = 0.01 + (double) this.tickCounter * 0.003;
                         }
                         break;
                 }
             }
-            if (this.jumpTicks >= 30) {
-                this.jumping = false;
-                this.jumpTicks = 0;
-                this.jumpStage = 0;
-                if (this.canStartJump()) {
+            if (this.tickCounter >= 30) {
+                this.isJumping = false;
+                this.tickCounter = 0;
+                this.jumpModeStage = 0;
+                if (this.isAutoMode()) {
                     this.setEnabled(false);
                 }
                 return;
             }
         }
-        if (this.canStartJump() && !this.jumping) {
-            if (this.timeoutTimer.hasTimeElapsed(1500L)) {
+        if (this.isAutoMode() && !this.isJumping) {
+            if (this.jumpTimer.hasTimeElapsed(1500L)) {
                 this.setEnabled(false);
                 return;
             }
-            this.rotated = true;
-            float yaw = RotationUtil.quantizeAngle(
-                mc.thePlayer.rotationYaw - 180.0F - RandomUtil.nextFloat(0.0F, 1.0F),
-                event.getLastYaw()
-            );
-            float pitch = RotationUtil.quantizeAngle(
-                89.0F + RandomUtil.nextFloat(-0.25F, 0.25F),
-                event.getLastPitch()
-            );
+            this.readyToUseFireball = true;
+            float yaw = !this.onyaw.getValue()
+                    ? mc.thePlayer.rotationYaw
+                    : RotationUtil.quantizeAngle(mc.thePlayer.rotationYaw - 180.0F - RandomUtil.nextFloat(0.0F, 1.0F));
+            float pitch = RotationUtil.quantizeAngle(89.0F + RandomUtil.nextFloat(-0.25F, 0.25F));
             event.setRotation(yaw, pitch, 4);
             event.setMoveYaw(yaw, 4);
         }
@@ -203,7 +210,9 @@ public class LongJump extends Module {
         if (!this.isEnabled()) {
             return;
         }
-        if (RotationState.isRotated() && RotationState.getPriority() == 4.0F && MoveUtil.isForwardPressed()) {
+        if (RotationState.isRotated()
+                && RotationState.getPriority() == 4.0F
+                && MoveUtil.isForwardPressed()) {
             MoveUtil.fixStrafe(RotationState.getMoveYaw());
         }
     }
@@ -213,11 +222,11 @@ public class LongJump extends Module {
         if (!this.isEnabled()) {
             return;
         }
-        if (this.isFireballMode()
-            && this.jumping
-            && this.jumpTicks >= 5
-            && this.jumpTicks <= 30
-            && this.strafe.getValue() > 0) {
+        if (this.isLongJumpMode()
+                && this.isJumping
+                && this.tickCounter >= 5
+                && this.tickCounter <= 30
+                && this.strafe.getValue() > 0) {
             double speed = MoveUtil.getSpeed();
             MoveUtil.setSpeed(speed * (double) ((float) (100 - this.strafe.getValue()) / 100.0F), MoveUtil.getMoveYaw());
             MoveUtil.addSpeed(speed * (double) ((float) this.strafe.getValue() / 100.0F), MoveUtil.getDirectionYaw());
@@ -228,8 +237,8 @@ public class LongJump extends Module {
     @EventTarget
     public void onKey(KeyEvent event) {
         if (event.getKey() == mc.gameSettings.keyBindUseItem.getKeyCode()) {
-            ItemStack heldItem = mc.thePlayer.inventory.getCurrentItem();
-            if (heldItem != null && heldItem.getItem() instanceof ItemFireball) {
+            ItemStack stack = mc.thePlayer.inventory.getCurrentItem();
+            if (stack != null && stack.getItem() instanceof ItemFireball) {
                 this.fireballTimer.reset();
             }
         }
@@ -241,10 +250,10 @@ public class LongJump extends Module {
             return;
         }
         if (event.getPacket() instanceof S08PacketPlayerPosLook) {
-            this.jumping = false;
-            this.jumpTicks = 0;
-            this.jumpStage = 0;
-            if (this.canStartJump()) {
+            this.isJumping = false;
+            this.tickCounter = 0;
+            this.jumpModeStage = 0;
+            if (this.isAutoMode()) {
                 this.setEnabled(false);
             }
         }
@@ -252,8 +261,8 @@ public class LongJump extends Module {
 
     @Override
     public void onEnabled() {
-        this.timeoutTimer.reset();
-        if (this.canStartJump() && this.findFireballSlot() == -1) {
+        this.jumpTimer.reset();
+        if (this.isAutoMode() && this.findFireballInHotbar() == -1) {
             this.setEnabled(false);
             ChatUtil.sendFormatted(String.format("%s%s: &cNo fireball found in your hotbar!&r", Myau.clientName, this.getName()));
         }
@@ -261,19 +270,18 @@ public class LongJump extends Module {
 
     @Override
     public void onDisabled() {
-        this.jumping = false;
-        this.jumpTicks = 0;
-        this.jumpStage = 0;
-        this.rotated = false;
-        this.thrown = false;
+        this.isJumping = false;
+        this.tickCounter = 0;
+        this.jumpModeStage = 0;
+        this.readyToUseFireball = false;
+        this.fireballLaunched = false;
     }
 
     @Override
     public String[] getSuffix() {
         String modeName = this.mode.getModeString();
-        if (modeName.contains("FIREBALL")) {
-            return new String[]{"Fireball"};
-        }
-        return new String[]{CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, modeName)};
+        return modeName.contains("FIREBALL")
+                ? new String[]{"Fireball"}
+                : new String[]{CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, modeName)};
     }
 }

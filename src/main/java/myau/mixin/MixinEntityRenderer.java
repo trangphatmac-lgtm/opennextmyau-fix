@@ -6,6 +6,7 @@ import myau.data.Box;
 import myau.event.events.PickEvent;
 import myau.event.events.RaytraceEvent;
 import myau.module.modules.AntiDebuff;
+import myau.module.modules.AutoBlockIn;
 import myau.module.modules.GhostHand;
 import myau.module.modules.KillAura;
 import myau.module.modules.NoHurtCam;
@@ -66,6 +67,12 @@ public abstract class MixinEntityRenderer {
             if (scaffold2 != null && scaffold2.isEnabled() && (slot = scaffold2.getSpoofSlot()) >= 0) {
                 this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
                 this.mc.thePlayer.inventory.currentItem = slot;
+            } else {
+                AutoBlockIn autoBlockIn = (AutoBlockIn) Myau.moduleManager.modules.get(AutoBlockIn.class);
+                if (autoBlockIn != null && autoBlockIn.isEnabled() && autoBlockIn.itemSpoof.getValue() && (slot = autoBlockIn.getSlot()) >= 0) {
+                    this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
+                    this.mc.thePlayer.inventory.currentItem = slot;
+                }
             }
         }
         KillAura killAura = (KillAura) Myau.moduleManager.modules.get(KillAura.class);
@@ -106,6 +113,12 @@ public abstract class MixinEntityRenderer {
             if (scaffold2 != null && scaffold2.isEnabled() && (slot = scaffold2.getSpoofSlot()) >= 0) {
                 this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
                 this.mc.thePlayer.inventory.currentItem = slot;
+            } else {
+                AutoBlockIn autoBlockIn = (AutoBlockIn) Myau.moduleManager.modules.get(AutoBlockIn.class);
+                if (autoBlockIn != null && autoBlockIn.isEnabled() && autoBlockIn.itemSpoof.getValue() && (slot = autoBlockIn.getSlot()) >= 0) {
+                    this.spoofedSlot = new Box<>(this.mc.thePlayer.inventory.currentItem);
+                    this.mc.thePlayer.inventory.currentItem = slot;
+                }
             }
         }
     }

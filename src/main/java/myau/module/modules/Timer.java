@@ -38,6 +38,22 @@ public class Timer extends Module {
         super("Timer", false, 0);
     }
 
+    public boolean isMotionFrozen() {
+        return this.motionFrozen;
+    }
+
+    public double getSavedMotionX() {
+        return this.savedMotionX;
+    }
+
+    public double getSavedMotionY() {
+        return this.savedMotionY;
+    }
+
+    public double getSavedMotionZ() {
+        return this.savedMotionZ;
+    }
+
     private boolean shouldReleaseBalance() {
         return this.cancelledPackets >= 10 || ((IAccessorEntityPlayerSP) mc.thePlayer).getPositionUpdateTicks() >= 20;
     }

@@ -82,18 +82,22 @@ public class Myau {
         eventManager.register(commandManager);
 
         Module[] modules = new Module[]{
-            new AimAssist(), new AntiDebuff(), new AntiFireball(), new AntiObbyTrap(), new AntiObfuscate(),
-            new AntiVoid(), new AutoClicker(), new AutoHeal(), new AutoTool(), new BedESP(),
-            new BedNuker(), new BedTracker(), new Blink(), new Chams(), new ChestESP(),
-            new ChestStealer(), new Eagle(), new ESP(), new FastPlace(), new Fly(),
-            new Fullbright(), new GhostHand(), new HitSelect(), new HUD(), new Indicators(),
+            new AimAssist(), new AntiBot(), new AntiDebuff(), new AntiFireball(), new AntiObbyTrap(),
+            new AntiObfuscate(), new AntiVoid(), new AutoBedDef(), new AutoBlockIn(), new AutoClicker(),
+            new AutoGapple(), new AutoHeadHitter(), new AutoHeal(), new AutoHypixel(), new AutoSwap(),
+            new AutoTool(), new BackTrack(), new BedESP(), new BedNuker(), new BedTracker(),
+            new Blink(), new Chams(), new ChestAura(), new ChestESP(), new ChestStealer(),
+            new ClientSpoofer(), new Criticals(), new Displace(), new Eagle(), new ESP(),
+            new FakeLag(), new FastPlace(), new FlagDetector(), new Fly(), new Fullbright(),
+            new GhostHand(), new HitBox(), new HitSelect(), new HUD(), new Indicators(),
             new InvManager(), new InvWalk(), new ItemESP(), new Jesus(), new KeepSprint(),
-            new KillAura(), new LagRange(), new LightningTracker(), new LongJump(), new MCF(),
-            new NameTags(), new NickHider(), new NoFall(), new NoHitDelay(), new NoHurtCam(),
-            new NoJumpDelay(), new NoRotate(), new NoSlow(), new Reach(), new SafeWalk(),
-            new Scaffold(), new Scaffold2(), new Spammer(), new Speed(), new SpeedMine(), new Sprint(),
-            new TargetHUD(), new TargetStrafe(), new Timer(), new Tracers(), new Trajectories(),
-            new Velocity(), new ViewClip(), new WTap(), new Xray()
+            new KillAura(), new KnockbackDelay(), new LagRange(), new LightningTracker(), new LongJump(),
+            new MCF(), new MoreKB(), new NameTags(), new NickHider(), new NoFall(),
+            new NoHitDelay(), new NoHurtCam(), new NoJumpDelay(), new NoRotate(), new NoSlow(),
+            new Reach(), new Refill(), new SafeWalk(), new Scaffold(), new Scaffold2(),
+            new Spammer(), new Speed(), new SpeedMine(), new Sprint(), new TargetHUD(),
+            new TargetStrafe(), new ThrowAura(), new Timer(), new TimerRange(), new Tracers(),
+            new Trajectories(), new Velocity(), new ViewClip(), new WTap(), new Xray()
         };
 
         for (Module module : modules) {

@@ -1,9 +1,11 @@
 package myau.mixin;
 
 import myau.Myau;
+import myau.event.events.AttackEvent;
 import myau.event.events.CancelUseEvent;
 import myau.event.events.WindowClickEvent;
 import net.minecraft.client.multiplayer.PlayerControllerMP;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
@@ -17,6 +19,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @SideOnly(Side.CLIENT)
 @Mixin(PlayerControllerMP.class)
 public abstract class MixinPlayerControllerMP {
+    @Inject(
+        method = "attackEntity",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;syncCurrentPlayItem()V")
+    )
+    private void onAttackEntity(EntityPlayer playerIn, Entity targetEntity, CallbackInfo ci) {
+        if (Myau.eventManager == null) {
+            return;
+        }
+        Myau.eventManager.call(new AttackEvent(targetEntity));
+    }
+
     @Inject(method = "windowClick", at = @At("HEAD"), cancellable = true)
     private void onWindowClick(
         int windowId,

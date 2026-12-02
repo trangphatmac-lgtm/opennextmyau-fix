@@ -9,6 +9,13 @@ public class RandomUtil {
         return RANDOM.nextBoolean();
     }
 
+    public static int nextInt(int min, int max) {
+        if (min >= max) {
+            return min;
+        }
+        return RANDOM.nextInt(max - min + 1) + min;
+    }
+
     public static long nextLong(long min, long max) {
         return (long) nextDouble(min, max + 1L);
     }

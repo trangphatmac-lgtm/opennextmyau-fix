@@ -3,6 +3,8 @@ package myau.module.modules.scaffold2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import myau.Myau;
+import myau.module.modules.Timer;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -83,6 +85,19 @@ public final class PlayerSimulation {
 
     public static Vec3 getVelocity(Entity entity) {
         return new Vec3(entity.motionX, entity.motionY, entity.motionZ);
+    }
+
+    public static Vec3 getEffectiveVelocity(EntityPlayerSP player) {
+        if (player == null) {
+            return VecMath.ZERO;
+        }
+        if (player == mc.thePlayer && Myau.moduleManager != null) {
+            Timer timer = (Timer) Myau.moduleManager.modules.get(Timer.class);
+            if (timer != null && timer.isMotionFrozen()) {
+                return new Vec3(timer.getSavedMotionX(), timer.getSavedMotionY(), timer.getSavedMotionZ());
+            }
+        }
+        return getVelocity(player);
     }
 
     public static void setVelocity(Entity entity, Vec3 vel) {
@@ -199,7 +214,7 @@ public final class PlayerSimulation {
             false,
             simInput.keys.sprint
         );
-        SimulatedPlayer sim = SimulatedPlayer.fromPlayer(mc.thePlayer, simInput, getVelocity(mc.thePlayer));
+        SimulatedPlayer sim = SimulatedPlayer.fromPlayer(mc.thePlayer, simInput, getEffectiveVelocity(mc.thePlayer));
         sim.setPos(pos);
         sim.tick();
 
@@ -218,6 +233,167 @@ public final class PlayerSimulation {
         }
         Vec3 nextPos = VecMath.add(sim.getPos(), VecMath.withY(vel, 0.0));
         return isOverAir(player, pos) || isOverAir(player, nextPos);
+    }
+
+    public static final class ClutchPrediction {
+        public final Vec3 predictedEyePos;
+        public final Vec3 predictedFeetPos;
+        public final double eyeDistanceToTarget;
+        public final boolean eyeTooFar;
+        public final boolean feetBelowTarget;
+
+        public ClutchPrediction(
+            Vec3 predictedEyePos,
+            Vec3 predictedFeetPos,
+            double eyeDistanceToTarget,
+            boolean eyeTooFar,
+            boolean feetBelowTarget
+        ) {
+            this.predictedEyePos = predictedEyePos;
+            this.predictedFeetPos = predictedFeetPos;
+            this.eyeDistanceToTarget = eyeDistanceToTarget;
+            this.eyeTooFar = eyeTooFar;
+            this.feetBelowTarget = feetBelowTarget;
+        }
+
+        public boolean isDanger() {
+            return this.eyeTooFar || this.feetBelowTarget;
+        }
+    }
+
+    private static SimulatedPlayer createUnclippedSimulation(EntityPlayerSP player) {
+        MoveInput.DirectionalInput input = getUntransformedInput();
+        SimulatedInput simInput = SimulatedInput.fromCurrentPlayer(input, false);
+        simInput.keys = new MoveInput.PlayerKeys(
+            simInput.keys.forward,
+            simInput.keys.backward,
+            simInput.keys.left,
+            simInput.keys.right,
+            false,
+            false,
+            simInput.keys.sprint
+        );
+        return SimulatedPlayer.fromPlayer(player, simInput, getEffectiveVelocity(player));
+    }
+
+    public static Vec3 predictPosition(EntityPlayerSP player, int ticks) {
+        if (player == null) {
+            return VecMath.ZERO;
+        }
+        int steps = Math.max(0, ticks);
+        if (steps == 0) {
+            return getPosition(player);
+        }
+        SimulatedPlayer sim = createUnclippedSimulation(player);
+        for (int i = 0; i < steps; i++) {
+            sim.tick();
+        }
+        return sim.getPos();
+    }
+
+    public static Vec3 predictEyePosition(EntityPlayerSP player, int ticks) {
+        if (player == null) {
+            return VecMath.ZERO;
+        }
+        Vec3 feet = predictPosition(player, ticks);
+        return VecMath.add(feet, 0.0, player.getEyeHeight(), 0.0);
+    }
+
+    public static boolean isEyeTooFarAfterTicks(EntityPlayerSP player, int eyeTicks, Vec3 targetPoint, double maxReach) {
+        if (player == null || targetPoint == null) {
+            return true;
+        }
+        Vec3 predictedEyePos = predictEyePosition(player, eyeTicks);
+        return VecMath.distanceToSqr(predictedEyePos, targetPoint) >= maxReach * maxReach;
+    }
+
+    public static boolean isEyeTooFarAfterTicks(EntityPlayerSP player, int eyeTicks, BlockPos supportPos, double maxReach) {
+        if (supportPos == null) {
+            return true;
+        }
+        return isEyeTooFarAfterTicks(player, eyeTicks, VecMath.atCenterOf(supportPos), maxReach);
+    }
+
+    public static boolean isFeetBelowHeightAfterTicks(EntityPlayerSP player, int heightTicks, double minY) {
+        if (player == null) {
+            return true;
+        }
+        return predictPosition(player, heightTicks).yCoord < minY;
+    }
+
+    public static ClutchPrediction predictClutch(
+        EntityPlayerSP player,
+        int eyeTicks,
+        int heightTicks,
+        BlockPos supportPos,
+        double maxReach
+    ) {
+        if (player == null) {
+            return new ClutchPrediction(VecMath.ZERO, VecMath.ZERO, Double.POSITIVE_INFINITY, true, true);
+        }
+        int clampedEyeTicks = Math.max(0, eyeTicks);
+        int clampedHeightTicks = Math.max(0, heightTicks);
+        int maxTicks = Math.max(clampedEyeTicks, clampedHeightTicks);
+
+        Vec3 eyeFeetPos = getPosition(player);
+        Vec3 heightFeetPos = eyeFeetPos;
+        if (maxTicks > 0) {
+            SimulatedPlayer sim = createUnclippedSimulation(player);
+            for (int tick = 1; tick <= maxTicks; tick++) {
+                sim.tick();
+                if (tick == clampedEyeTicks) {
+                    eyeFeetPos = sim.getPos();
+                }
+                if (tick == clampedHeightTicks) {
+                    heightFeetPos = sim.getPos();
+                }
+            }
+        }
+        Vec3 predictedEyePos = VecMath.add(eyeFeetPos, 0.0, player.getEyeHeight(), 0.0);
+        if (supportPos == null) {
+            return new ClutchPrediction(predictedEyePos, heightFeetPos, Double.POSITIVE_INFINITY, true, true);
+        }
+        Vec3 supportCenter = VecMath.atCenterOf(supportPos);
+        double eyeDistSq = VecMath.distanceToSqr(predictedEyePos, supportCenter);
+        boolean tooFar = eyeDistSq >= maxReach * maxReach;
+        boolean belowSupport = heightFeetPos.yCoord < supportPos.getY();
+        return new ClutchPrediction(predictedEyePos, heightFeetPos, Math.sqrt(eyeDistSq), tooFar, belowSupport);
+    }
+
+    public static boolean isPredictedClutchDanger(
+        EntityPlayerSP player,
+        int eyeTicks,
+        int heightTicks,
+        BlockPos supportPos,
+        double maxReach
+    ) {
+        return predictClutch(player, eyeTicks, heightTicks, supportPos, maxReach).isDanger();
+    }
+
+    public static boolean isGroundBeyondDistance(EntityPlayerSP player, double maxGroundDistance) {
+        if (player == null || mc.theWorld == null) {
+            return false;
+        }
+        AxisAlignedBB box = player.getEntityBoundingBox();
+        int minX = MathHelper.floor_double(box.minX + 1.0E-6);
+        int maxX = MathHelper.floor_double(box.maxX - 1.0E-6);
+        int minZ = MathHelper.floor_double(box.minZ + 1.0E-6);
+        int maxZ = MathHelper.floor_double(box.maxZ - 1.0E-6);
+        int startY = MathHelper.floor_double(box.minY - 1.0E-6);
+
+        for (int y = startY; y >= 0 && box.minY - (y + 1.0) <= maxGroundDistance; y--) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    IBlockState state = mc.theWorld.getBlockState(pos);
+                    Block block = state.getBlock();
+                    if (!block.isReplaceable(mc.theWorld, pos) && !block.getMaterial().isLiquid()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     public static void resetCache(MoveInput.DirectionalInput input, boolean safeWalkActive) {
