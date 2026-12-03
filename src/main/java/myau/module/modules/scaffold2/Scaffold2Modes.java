@@ -864,6 +864,20 @@ public final class Scaffold2Modes {
             return new RotationSystem.Rotation(this.currentYaw, this.currentPitch, true);
         }
 
+        public void syncRotation(RotationSystem.Rotation rot) {
+            if (rot == null) {
+                return;
+            }
+            this.currentYaw = rot.yaw;
+            this.currentPitch = rot.pitch;
+            this.targetYaw = rot.yaw;
+            this.targetPitch = rot.pitch;
+            this.aimedAtTarget = false;
+            this.rotatedThisTick = true;
+            this.hasRunOnce = true;
+            this.placeCooldown = 0;
+        }
+
         private float getMoveYaw360() {
             float yaw = mc.thePlayer.rotationYaw;
             boolean f = mc.gameSettings.keyBindForward.isKeyDown();

@@ -187,7 +187,7 @@ public final class PlayerSimulation {
     public static boolean isOverAir(EntityPlayer player, Vec3 pos) {
         AxisAlignedBB box = playerBoxAt(pos)
             .expand(-0.05, 0.0, -0.05)
-            .offset(0.0, player.fallDistance - player.stepHeight, 0.0);
+            .offset(0.0, -player.stepHeight, 0.0);
         return mc.theWorld.getCollidingBoundingBoxes(player, box).isEmpty();
     }
 
@@ -273,7 +273,12 @@ public final class PlayerSimulation {
             false,
             simInput.keys.sprint
         );
-        return SimulatedPlayer.fromPlayer(player, simInput, getEffectiveVelocity(player));
+        Vec3 effectiveVel = getEffectiveVelocity(player);
+        SimulatedPlayer sim = SimulatedPlayer.fromPlayer(player, simInput, effectiveVel);
+        if (sim.onGround && (effectiveVel.yCoord > 0.05 || isOverAir(player, getPosition(player)))) {
+            sim.onGround = false;
+        }
+        return sim;
     }
 
     public static Vec3 predictPosition(EntityPlayerSP player, int ticks) {
@@ -387,7 +392,9 @@ public final class PlayerSimulation {
                     BlockPos pos = new BlockPos(x, y, z);
                     IBlockState state = mc.theWorld.getBlockState(pos);
                     Block block = state.getBlock();
-                    if (!block.isReplaceable(mc.theWorld, pos) && !block.getMaterial().isLiquid()) {
+                    if (!block.isReplaceable(mc.theWorld, pos)
+                        && !block.getMaterial().isLiquid()
+                        && block.getMaterial().blocksMovement()) {
                         return false;
                     }
                 }

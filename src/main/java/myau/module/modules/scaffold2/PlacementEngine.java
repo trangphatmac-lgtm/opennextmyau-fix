@@ -287,6 +287,7 @@ public final class PlacementEngine {
         public final EnumFacing direction;
         public final double minPlacementY;
         public final RotationSystem.Rotation rotation;
+        public final Vec3 hitVec;
 
         public BlockPlacement(
             BlockPos interactedBlockPos,
@@ -295,11 +296,23 @@ public final class PlacementEngine {
             double minPlacementY,
             RotationSystem.Rotation rotation
         ) {
+            this(interactedBlockPos, placedBlock, direction, minPlacementY, rotation, null);
+        }
+
+        public BlockPlacement(
+            BlockPos interactedBlockPos,
+            BlockPos placedBlock,
+            EnumFacing direction,
+            double minPlacementY,
+            RotationSystem.Rotation rotation,
+            Vec3 hitVec
+        ) {
             this.interactedBlockPos = interactedBlockPos;
             this.placedBlock = placedBlock;
             this.direction = direction;
             this.minPlacementY = minPlacementY;
             this.rotation = rotation;
+            this.hitVec = hitVec;
         }
 
         public boolean matchesHit(MovingObjectPosition hit) {
@@ -310,6 +323,29 @@ public final class PlacementEngine {
                 return false;
             }
             return hit.sideHit == this.direction && !(hit.hitVec.yCoord < this.minPlacementY);
+        }
+
+        public boolean matchesHitIgnoringMinY(MovingObjectPosition hit) {
+            if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
+                return false;
+            }
+            return hit.getBlockPos().equals(this.interactedBlockPos) && hit.sideHit == this.direction;
+        }
+
+        public Vec3 getFaceHitVec() {
+            if (this.hitVec != null) {
+                return this.hitVec;
+            }
+            return VecMath.add(
+                VecMath.atCenterOf(this.interactedBlockPos),
+                this.direction.getFrontOffsetX() * 0.5,
+                this.direction.getFrontOffsetY() * 0.5,
+                this.direction.getFrontOffsetZ() * 0.5
+            );
+        }
+
+        public MovingObjectPosition toFaceHit() {
+            return new MovingObjectPosition(this.getFaceHitVec(), this.direction, this.interactedBlockPos);
         }
 
         public MovingObjectPosition toFallbackHit() {
@@ -719,9 +755,202 @@ public final class PlacementEngine {
                 Vec3 worldHit = VecMath.add(evaluated.point, interactedPos.getX(), interactedPos.getY(), interactedPos.getZ());
                 RotationSystem.Rotation rot = RotationSystem.Rotation.lookingAt(worldHit, config.eyePosition.getEyePos());
                 double minY = evaluated.fullFace.getFrom().yCoord + interactedPos.getY();
-                return new BlockPlacement(interactedPos, candidatePos, evaluated.side, minY, rot);
+                return new BlockPlacement(interactedPos, candidatePos, evaluated.side, minY, rot, worldHit);
             }
         }
+        return null;
+    }
+
+    private static final class ClutchCandidate {
+        final BlockPlacement placement;
+        final double targetDistSq;
+        final double eyeDistSq;
+        final float angleDiff;
+
+        ClutchCandidate(BlockPlacement placement, double targetDistSq, double eyeDistSq, float angleDiff) {
+            this.placement = placement;
+            this.targetDistSq = targetDistSq;
+            this.eyeDistSq = eyeDistSq;
+            this.angleDiff = angleDiff;
+        }
+
+        boolean isBetterThan(ClutchCandidate other) {
+            if (other == null) {
+                return true;
+            }
+            if (Math.abs(this.targetDistSq - other.targetDistSq) > 1.0E-4) {
+                return this.targetDistSq < other.targetDistSq;
+            }
+            if (Math.abs(this.eyeDistSq - other.eyeDistSq) > 1.0E-4) {
+                return this.eyeDistSq < other.eyeDistSq;
+            }
+            return this.angleDiff < other.angleDiff;
+        }
+    }
+
+    private static boolean canClutchPlaceAt(BlockPos placePos, AxisAlignedBB playerBB) {
+        if (placePos.getY() < 0 || placePos.getY() >= 256) {
+            return false;
+        }
+        IBlockState state = getBlockStateOrAir(placePos);
+        if (!isAirOrLiquid(state) && !isReplaceable(state, placePos)) {
+            return false;
+        }
+        if (playerBB != null) {
+            AxisAlignedBB placeBB = new AxisAlignedBB(
+                placePos.getX(), placePos.getY(), placePos.getZ(),
+                placePos.getX() + 1.0, placePos.getY() + 1.0, placePos.getZ() + 1.0
+            );
+            if (playerBB.intersectsWith(placeBB)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static ClutchCandidate evaluateClutchPlacePos(
+        BlockPos placePos,
+        Vec3 targetCenter,
+        Vec3 eye,
+        double maxReach,
+        double reachSq,
+        AxisAlignedBB playerBB,
+        RotationSystem.ScaffoldRotationManager rotMgr,
+        boolean allowDownFace
+    ) {
+        if (!canClutchPlaceAt(placePos, playerBB)) {
+            return null;
+        }
+        NearestRotationHitVecStrategy nearestStrategy = new NearestRotationHitVecStrategy(eye, rotMgr);
+        RotationSystem.Rotation serverRot = rotMgr != null ? rotMgr.getServerRotation() : RotationSystem.Rotation.ZERO;
+        double targetDistSq = VecMath.distanceToSqr(VecMath.atCenterOf(placePos), targetCenter);
+
+        ClutchCandidate best = null;
+        for (EnumFacing offset : EnumFacing.values()) {
+            EnumFacing clickFace = offset.getOpposite();
+            BlockPos neighborPos = placePos.offset(offset);
+            if (clickFace == EnumFacing.DOWN && (!allowDownFace || eye.yCoord > neighborPos.getY() + 0.01)) {
+                continue;
+            }
+            IBlockState neighborState = getBlockState(neighborPos);
+            if (neighborState == null
+                || isAirOrLiquid(neighborState)
+                || isReplaceable(neighborState, neighborPos)
+                || !neighborState.getBlock().getMaterial().blocksMovement()) {
+                continue;
+            }
+
+            CandidateFace cf = new CandidateFace(neighborPos, clickFace);
+            if (cf.facingDot(eye) < 0.0) {
+                continue;
+            }
+
+            AxisAlignedBB bounds = getBlockBounds(neighborState, neighborPos);
+            Geometry.Face fullFace = VecMath.getFace(bounds, clickFace);
+            Vec3 localPoint = nearestStrategy.selectPoint(fullFace, neighborPos);
+            if (localPoint == null) {
+                localPoint = fullFace.getCenter();
+            }
+            Vec3 worldHit = VecMath.add(localPoint, neighborPos.getX(), neighborPos.getY(), neighborPos.getZ());
+            double eyeDistSq = VecMath.distanceToSqr(eye, worldHit);
+            if (eyeDistSq > reachSq) {
+                continue;
+            }
+
+            RotationSystem.Rotation rot = RotationSystem.Rotation.lookingAt(worldHit, eye);
+            MovingObjectPosition los = raycastFrom(maxReach, false, false, eye, rot.toDirectionVec());
+            if (los != null
+                && los.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+                && !los.getBlockPos().equals(neighborPos)) {
+                continue;
+            }
+
+            double minY = fullFace.getFrom().yCoord + neighborPos.getY();
+            BlockPlacement placement = new BlockPlacement(neighborPos, placePos, clickFace, minY, rot, worldHit);
+            float angleDiff = serverRot.angleTo(rot);
+            ClutchCandidate cand = new ClutchCandidate(placement, targetDistSq, eyeDistSq, angleDiff);
+            if (cand.isBetterThan(best)) {
+                best = cand;
+            }
+        }
+        return best;
+    }
+
+    private static BlockPlacement searchClutchLayer(
+        BlockPos basePos,
+        int dy,
+        int radius,
+        Vec3 targetCenter,
+        Vec3 eye,
+        double maxReach,
+        double reachSq,
+        AxisAlignedBB playerBB,
+        RotationSystem.ScaffoldRotationManager rotMgr,
+        boolean allowDownFace
+    ) {
+        ClutchCandidate best = null;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                BlockPos placePos = basePos.add(dx, dy, dz);
+                ClutchCandidate cand = evaluateClutchPlacePos(
+                    placePos, targetCenter, eye, maxReach, reachSq, playerBB, rotMgr, allowDownFace
+                );
+                if (cand != null && cand.isBetterThan(best)) {
+                    best = cand;
+                }
+            }
+        }
+        return best != null ? best.placement : null;
+    }
+
+    public static BlockPlacement findClutchPlacement(
+        BlockPos targetBlock,
+        Vec3 playerPos,
+        boolean sneaking,
+        RotationSystem.ScaffoldRotationManager rotMgr,
+        double maxReach
+    ) {
+        if (mc.thePlayer == null || mc.theWorld == null || targetBlock == null || playerPos == null) {
+            return null;
+        }
+        if (isBlockingSolidTop(getBlockStateOrAir(targetBlock), targetBlock)) {
+            return null;
+        }
+
+        Vec3 eye = new EyePosition(playerPos, sneaking).getEyePos();
+        Vec3 targetCenter = VecMath.atCenterOf(targetBlock);
+        double reachSq = maxReach * maxReach;
+        AxisAlignedBB playerBB = mc.thePlayer.getEntityBoundingBox();
+
+        // Pass 1: Same Y level, wide horizontal search (±5) like reference Scaffold
+        BlockPlacement sameLayer = searchClutchLayer(
+            targetBlock, 0, 5, targetCenter, eye, maxReach, reachSq, playerBB, rotMgr, false
+        );
+        if (sameLayer != null) {
+            return sameLayer;
+        }
+
+        // Pass 2: Below Y levels (dy = -1..-4) to catch onto lower ledges / pillars / during ascent
+        int maxDrop = (int) Math.ceil(maxReach);
+        for (int dy = -1; dy >= -maxDrop; dy--) {
+            BlockPlacement belowLayer = searchClutchLayer(
+                targetBlock, dy, 4, targetCenter, eye, maxReach, reachSq, playerBB, rotMgr, false
+            );
+            if (belowLayer != null) {
+                return belowLayer;
+            }
+        }
+
+        // Pass 3: Slightly above Y (dy = +1..+2) for 1-block-thick bridge side/underside recovery
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPlacement aboveLayer = searchClutchLayer(
+                targetBlock, dy, 4, targetCenter, eye, maxReach, reachSq, playerBB, rotMgr, true
+            );
+            if (aboveLayer != null) {
+                return aboveLayer;
+            }
+        }
+
         return null;
     }
 }

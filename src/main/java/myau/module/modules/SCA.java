@@ -202,12 +202,15 @@ public class SCA extends Module implements Scaffold2Modes.Host {
     public final FloatProperty sojDiagMax = new FloatProperty("soj-diag-max", 0.49F, 0.1F, 1.0F, this.strafeOnJump::getValue);
 
     public final BooleanProperty clutch = new BooleanProperty("clutch", true);
-    public final FloatProperty clutchSpeed = new FloatProperty("clutch-speed", 90.0F, 1.0F, 180.0F, this.clutch::getValue);
+    public final FloatProperty clutchSpeed = new FloatProperty("clutch-speed", 180.0F, 1.0F, 180.0F, this.clutch::getValue);
     public final FloatProperty clutchDistance = new FloatProperty("clutch-distance", 0.2F, 0.05F, 0.6F, this.clutch::getValue);
     public final BooleanProperty clutchStuck = new BooleanProperty("clutch-stuck", false, this.clutch::getValue);
-    public final IntProperty clutchEyeTick = new IntProperty("clutch-eye-tick", 1, 1, 20, this.clutch::getValue);
-    public final IntProperty clutchHeightTick = new IntProperty("clutch-height-tick", 2, 1, 20, this.clutch::getValue);
-    public final FloatProperty clutchGroundDistance = new FloatProperty("clutch-ground-distance", 4.0F, 0.5F, 20.0F, this.clutch::getValue);
+    public final BooleanProperty clutchOnlyEssential = new BooleanProperty(
+        "clutch-only-essential", false, () -> this.clutch.getValue() && this.clutchStuck.getValue()
+    );
+    public final IntProperty clutchEyeTick = new IntProperty("clutch-eye-tick", 2, 1, 20, this.clutch::getValue);
+    public final IntProperty clutchHeightTick = new IntProperty("clutch-height-tick", 3, 1, 20, this.clutch::getValue);
+    public final FloatProperty clutchGroundDistance = new FloatProperty("clutch-ground-distance", 3.0F, 0.5F, 20.0F, this.clutch::getValue);
     public final FloatProperty clutchStuckTime = new FloatProperty(
         "clutch-stuck-time", 5.0F, 0.5F, 30.0F, () -> this.clutch.getValue() && this.clutchStuck.getValue()
     );
@@ -265,6 +268,9 @@ public class SCA extends Module implements Scaffold2Modes.Host {
 
     @Override
     public String[] getSuffix() {
+        if (this.clutchController.isClutchActive()) {
+            return new String[]{this.technique.getModeString(), "CLUTCH"};
+        }
         return new String[]{this.technique.getModeString()};
     }
 
@@ -549,6 +555,54 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         }
     }
 
+    private PlacementEngine.BlockPlacement findClutchCandidate() {
+        Vec3 realPos = PlayerSimulation.getPosition(mc.thePlayer);
+        BlockPos below = VecMath.toBlockPos(realPos).down();
+        return PlacementEngine.findClutchPlacement(
+            below,
+            realPos,
+            mc.thePlayer.isSneaking(),
+            this.rotationManager,
+            Scaffold2Extras.ClutchController.CLUTCH_REACH
+        );
+    }
+
+    private MovingObjectPosition resolveClutchHit(PlacementEngine.BlockPlacement placement, RotationSystem.Rotation activeRot) {
+        if (placement == null) {
+            return null;
+        }
+        MovingObjectPosition hit = PlacementEngine.raycast(activeRot, Scaffold2Extras.ClutchController.CLUTCH_REACH);
+        if (hit != null && placement.matchesHitIgnoringMinY(hit)) {
+            return hit;
+        }
+        if (placement.rotation != null
+            && activeRot.angleTo(placement.rotation) <= 15.0F
+            && VecMath.distanceToSqr(mc.thePlayer.getPositionEyes(1.0F), placement.getFaceHitVec())
+                <= Scaffold2Extras.ClutchController.CLUTCH_REACH * Scaffold2Extras.ClutchController.CLUTCH_REACH) {
+            return placement.toFaceHit();
+        }
+        return null;
+    }
+
+    private void updateGroundYState() {
+        if (mc.thePlayer.onGround) {
+            int underY = new BlockPos(mc.thePlayer).getY() - 1;
+            this.hypixel2StepUp = !mc.gameSettings.keyBindJump.isKeyDown()
+                && !this.climbedWhileAirborne
+                && underY == this.startY + 1;
+            if (!this.hypixel2StepUp) {
+                this.startY = underY;
+            }
+            this.hypixel2ExtraPlaced = false;
+            this.climbedWhileAirborne = false;
+            this.groundTicksForHypixel++;
+        }
+        if (mc.gameSettings.keyBindJump.isKeyDown()) {
+            this.hypixelJumpStartY = new BlockPos(mc.thePlayer).getY();
+            this.groundTicksForHypixel = 2;
+        }
+    }
+
     private RotationSystem.RotationPlan buildRotationPlan(RotationSystem.Rotation target) {
         RotationSystem.SmootherConfig cfg = this.buildSmootherConfig();
         RotationSystem.RotationModifier smoother = RotationSystem.createAngleSmoother(cfg, this.rotationManager);
@@ -560,12 +614,13 @@ public class SCA extends Module implements Scaffold2Modes.Host {
             this.considerInventory.getValue(),
             this.getMovementCorrection()
         );
-        if (this.technique.getValue() == 4) {
+        if (this.technique.getValue() == 4 && !this.clutchController.isClutchActive()) {
             base = this.hypixelKeepYMode.buildPlan(target, base);
         }
         // Clutch wrapper
         base = Scaffold2Extras.ClutchController.wrapPlan(
             base,
+            this.clutchController,
             this.clutch.getValue(),
             this.clutchSpeed.getValue(),
             this.clutchDistance.getValue(),
@@ -600,20 +655,24 @@ public class SCA extends Module implements Scaffold2Modes.Host {
             this.selectedBlock = PlacementEngine.getBlockFromStack(stack);
         }
 
+        Vec3 realPos = PlayerSimulation.getPosition(mc.thePlayer);
         Geometry.Line line = this.currentBridgeLine;
+        boolean usePrediction = this.prediction.getValue() && !this.clutchController.isClutchActive();
         Vec3 pos = this.predictionController.predictPosition(
             line,
-            this.prediction.getValue(),
+            usePrediction,
             this.predBackoff.getValue(),
             this.predCutoff.getValue(),
             this.predWarmup.getValue(),
             this.bridgeLineTracker
         );
+        boolean usedPredictedPos = pos != null;
         if (pos == null) {
-            pos = PlayerSimulation.getPosition(mc.thePlayer);
+            pos = realPos;
         }
 
         boolean predictSneak = this.technique.getValue() == 0
+            && !this.clutchController.isClutchActive()
             && this.sneakController.shouldSneak(
                 this.sneak.getValue(),
                 this.sneakOnGround.getValue(),
@@ -621,7 +680,45 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                 PlayerSimulation.getUntransformedInput()
             );
 
-        this.currentTarget = this.searchPlacementForTechnique(pos, predictSneak, line, stack);
+        PlacementEngine.BlockPlacement normalTarget = this.searchPlacementForTechnique(pos, predictSneak, line, stack);
+        if (normalTarget == null && usedPredictedPos) {
+            normalTarget = this.searchPlacementForTechnique(realPos, predictSneak, line, stack);
+        }
+
+        PlacementEngine.BlockPlacement clutchCand = null;
+        boolean groundBeyond = this.clutch.getValue()
+            && PlayerSimulation.isGroundBeyondDistance(mc.thePlayer, this.clutchGroundDistance.getValue());
+        if (groundBeyond && (normalTarget == null || this.clutchController.isClutchActive())) {
+            clutchCand = this.findClutchCandidate();
+        }
+
+        PlacementEngine.BlockPlacement evalTarget = clutchCand != null ? clutchCand : normalTarget;
+        boolean clutchActive = this.clutchController.update(
+            this.clutch.getValue(),
+            this.clutchStuck.getValue(),
+            this.clutchOnlyEssential.getValue(),
+            this.clutchEyeTick.getValue(),
+            this.clutchHeightTick.getValue(),
+            this.clutchGroundDistance.getValue(),
+            this.clutchStuckTime.getValue(),
+            evalTarget,
+            this.getAvailableBlockCount()
+        );
+
+        if (clutchActive) {
+            if (clutchCand == null && groundBeyond) {
+                clutchCand = this.findClutchCandidate();
+            }
+            this.currentTarget = clutchCand != null ? clutchCand : normalTarget;
+            RotationSystem.Rotation targetRot = this.currentTarget != null ? this.currentTarget.rotation : null;
+            this.currentTargetRotation = targetRot;
+            if (targetRot != null) {
+                this.rotationManager.requestRotation(this.buildRotationPlan(targetRot));
+            }
+            return;
+        }
+
+        this.currentTarget = normalTarget;
         RotationSystem.Rotation targetRot = this.targetRotationForTechnique(this.currentTarget);
         this.currentTargetRotation = targetRot;
         if (targetRot != null) {
@@ -633,41 +730,33 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         if (!this.isReady()) {
             return;
         }
-        if (mc.thePlayer.onGround) {
-            int underY = new BlockPos(mc.thePlayer).getY() - 1;
-            this.hypixel2StepUp = !mc.gameSettings.keyBindJump.isKeyDown()
-                && !this.climbedWhileAirborne
-                && underY == this.startY + 1;
-            if (!this.hypixel2StepUp) {
-                this.startY = underY;
-            }
-            this.hypixel2ExtraPlaced = false;
-            this.climbedWhileAirborne = false;
-            this.groundTicksForHypixel++;
-        }
-        if (mc.gameSettings.keyBindJump.isKeyDown()) {
-            this.hypixelJumpStartY = new BlockPos(mc.thePlayer).getY();
-            this.groundTicksForHypixel = 2;
-        }
 
+        boolean clutching = this.clutchController.isClutchActive();
         PlacementEngine.BlockPlacement target = this.currentTarget;
         RotationSystem.Rotation activeRot = this.getEffectiveRotation().normalize(this.rotationManager);
-        MovingObjectPosition hit = this.hitResultForTechnique(target, activeRot);
-        int delay = RotationSystem.randomInt(this.delayMin.getValue(), this.delayMax.getValue());
+        MovingObjectPosition hit = clutching
+            ? this.resolveClutchHit(target, activeRot)
+            : this.hitResultForTechnique(target, activeRot);
+        int delay = clutching ? 0 : RotationSystem.randomInt(this.delayMin.getValue(), this.delayMax.getValue());
 
         ItemStack clientItem = mc.thePlayer.inventory.getStackInSlot(this.silentHotbar.getClientsideSlot());
         boolean hasBlock = PlacementEngine.isValidBlock(clientItem);
-        if (this.alwaysHoldBlock.getValue()) {
+        if (this.alwaysHoldBlock.getValue() || clutching) {
             hasBlock = this.resolveAutoBlock(hasBlock);
         }
 
-        if (target != null && hit != null && target.matchesHit(hit) && this.passesMinDistance(hit)) {
-            if (!this.alwaysHoldBlock.getValue()) {
+        boolean hitValid = target != null && hit != null && (
+            clutching
+                ? target.matchesHitIgnoringMinY(hit)
+                : (target.matchesHit(hit) && this.passesMinDistance(hit))
+        );
+        if (hitValid) {
+            if (!this.alwaysHoldBlock.getValue() && !clutching) {
                 hasBlock = this.resolveAutoBlock(hasBlock);
             }
             if (hasBlock) {
                 final boolean[] placed = new boolean[]{false};
-                Vec3 edgeBefore = this.currentBridgeLine != null
+                Vec3 edgeBefore = !clutching && this.currentBridgeLine != null
                     ? this.predictionController.findPredictedEdge(this.currentBridgeLine)
                     : null;
                 PlacementEngine.rightClickWithSwing(
@@ -687,7 +776,9 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                     if (this.isHypixel2ExtraBlock(target.placedBlock)) {
                         this.hypixel2ExtraPlaced = true;
                     }
-                    this.predictionController.recordPlacement(this.currentBridgeLine, edgeBefore, this.prediction.getValue());
+                    if (!clutching) {
+                        this.predictionController.recordPlacement(this.currentBridgeLine, edgeBefore, this.prediction.getValue());
+                    }
                     this.placeDelayTicks = Math.max(0, delay - 1);
                 }
             }
@@ -780,7 +871,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
     public void onDisabled() {
         this.disableAutoF5();
         this.resetTransientState();
-        this.clutchController.stopStuck(true);
+        this.clutchController.stopClutch(true);
         this.clutchController.reset();
         this.sprintController.onDisable();
         this.strafeController.onDisable(this.strafe.getValue(), this.strafeHypixel.getValue());
@@ -800,10 +891,11 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                 this.disableAutoF5();
             }
         }
-        if (("clutch".equals(propertyName) || "clutch-stuck".equals(propertyName))
-            && (!this.clutch.getValue() || !this.clutchStuck.getValue())) {
-            this.clutchController.stopStuck(true);
+        if ("clutch".equals(propertyName) && !this.clutch.getValue()) {
+            this.clutchController.stopClutch(true);
             this.clutchController.reset();
+        } else if ("clutch-stuck".equals(propertyName) && !this.clutchStuck.getValue()) {
+            this.clutchController.stopStuck(true);
         }
     }
 
@@ -813,7 +905,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         PlayerSimulation.onTickUpdate();
 
         if (!this.isEnabled()) {
-            this.clutchController.stopStuck(true);
+            this.clutchController.stopClutch(true);
             if (this.rotationManager.getCurrentRotation() != null || this.rotationManager.getEffectivePlan() != null) {
                 this.rotationManager.update();
                 RotationSystem.Rotation rot = this.rotationManager.getCurrentRotation();
@@ -827,7 +919,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
 
         if (!this.isReady()) {
             this.placeDelayTicks = 0;
-            this.clutchController.stopStuck(false);
+            this.clutchController.stopClutch(false);
             return;
         }
 
@@ -839,6 +931,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
 
         // Priority 1001: SilentHotbar tick
         this.silentHotbar.onTickStart();
+        this.updateGroundYState();
 
         // Priority 1000: SprintControl, HypixelKeepY, RotationManager (EventSub7 + update)
         this.sprintController.onTickStart();
@@ -855,11 +948,49 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                 this.applyRotationToUpdateEvent(event, rot, plan.movementCorrection);
             }
         } else {
-            this.currentTarget = null;
-            this.currentTargetRotation = null;
-            RotationSystem.Rotation rot = this.hypixelSprintMode.onPreMotion(this);
-            if (rot != null) {
-                this.applyRotationToUpdateEvent(event, rot, this.getMovementCorrection());
+            PlacementEngine.BlockPlacement clutchCand = null;
+            boolean groundBeyond = this.clutch.getValue()
+                && PlayerSimulation.isGroundBeyondDistance(mc.thePlayer, this.clutchGroundDistance.getValue());
+            if (groundBeyond) {
+                clutchCand = this.findClutchCandidate();
+            }
+            boolean clutchActive = this.clutchController.update(
+                this.clutch.getValue(),
+                this.clutchStuck.getValue(),
+                this.clutchOnlyEssential.getValue(),
+                this.clutchEyeTick.getValue(),
+                this.clutchHeightTick.getValue(),
+                this.clutchGroundDistance.getValue(),
+                this.clutchStuckTime.getValue(),
+                clutchCand,
+                this.getAvailableBlockCount()
+            );
+            if (clutchActive) {
+                Integer bestSlot = this.findBestBlockSlot();
+                this.selectedBlock = bestSlot == null
+                    ? null
+                    : PlacementEngine.getBlockFromStack(mc.thePlayer.inventory.getStackInSlot(bestSlot));
+                this.currentTarget = clutchCand;
+                RotationSystem.Rotation targetRot = clutchCand != null ? clutchCand.rotation : null;
+                this.currentTargetRotation = targetRot;
+                if (targetRot != null) {
+                    this.rotationManager.requestRotation(this.buildRotationPlan(targetRot));
+                }
+                this.rotationManager.update();
+                RotationSystem.Rotation rot = this.rotationManager.getCurrentRotation();
+                RotationSystem.RotationPlan plan = this.rotationManager.getEffectivePlan();
+                if (rot != null) {
+                    this.hypixelSprintMode.syncRotation(rot);
+                    this.applyRotationToUpdateEvent(event, rot, plan != null ? plan.movementCorrection : this.getMovementCorrection());
+                }
+            } else {
+                this.currentTarget = null;
+                this.currentTargetRotation = null;
+                this.rotationManager.clearPending();
+                RotationSystem.Rotation rot = this.hypixelSprintMode.onPreMotion(this);
+                if (rot != null) {
+                    this.applyRotationToUpdateEvent(event, rot, this.getMovementCorrection());
+                }
             }
         }
 
@@ -883,27 +1014,14 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         if (!mc.thePlayer.onGround && mc.gameSettings.keyBindJump.isKeyDown()) {
             this.climbedWhileAirborne = true;
         }
-        if (this.clutchController.isStuckActive()) {
+        if (this.clutchController.isClutchActive()) {
             this.placeDelayTicks = 0;
         }
         if (this.placeDelayTicks > 0) {
             this.placeDelayTicks--;
-        } else if (this.technique.getValue() != 5) {
+        } else if (this.technique.getValue() != 5 || this.clutchController.isClutchActive()) {
             this.runPlacementTick();
         }
-
-        this.clutchController.updateStuck(
-            this.clutch.getValue(),
-            this.clutchStuck.getValue(),
-            this.clutchEyeTick.getValue(),
-            this.clutchHeightTick.getValue(),
-            this.clutchGroundDistance.getValue(),
-            this.clutchStuckTime.getValue(),
-            this.currentTarget,
-            this.currentTargetRotation,
-            this.getAvailableBlockCount(),
-            this.rotationManager
-        );
     }
 
     @EventTarget(priority = 50)
@@ -970,7 +1088,8 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         PlayerSimulation.updateCache(input, true, safeWalkClip);
 
         // Priority -50: Edge safety + GodBridge + Breezily + Sneak
-        boolean edgeSafetyActive = this.edgeSafety.getValue()
+        boolean edgeSafetyActive = !this.clutchController.isClutchActive()
+            && this.edgeSafety.getValue()
             && (!this.edgeSafetyOnlyWhenClimbing.getValue() || mc.gameSettings.keyBindJump.isKeyDown());
         if (edgeSafetyActive) {
             if (this.edgeSafetySneakTicks > 0) {
@@ -1128,7 +1247,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         if (!this.isEnabled() || !this.isReady()) {
             return;
         }
-        if (this.technique.getValue() == 5) {
+        if (this.technique.getValue() == 5 && !this.clutchController.isClutchActive()) {
             this.hypixelSprintMode.onRenderHeadUpdate();
         }
     }
@@ -1158,12 +1277,15 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                 event.setCancelled(true);
             }
         }
+    }
+
+    @EventTarget(priority = -2000)
+    public void onSendPacketMonitor(SendPacketEvent event) {
         this.rotationManager.onPacket(event.getPacket(), event.isCancelled());
     }
 
     @EventTarget(priority = 50)
     public void onReceivePacket(ReceivePacketEvent event) {
-        this.rotationManager.onPacket(event.getPacket(), event.isCancelled());
         if (this.isEnabled()) {
             this.sprintController.onReceivePacket(event.getPacket(), event.isCancelled());
             if (this.disableOnDeath.getValue()
@@ -1172,6 +1294,11 @@ public class SCA extends Module implements Scaffold2Modes.Host {
                 this.setEnabled(false);
             }
         }
+    }
+
+    @EventTarget(priority = -2000)
+    public void onReceivePacketMonitor(ReceivePacketEvent event) {
+        this.rotationManager.onPacket(event.getPacket(), event.isCancelled());
     }
 
     @EventTarget
@@ -1189,7 +1316,7 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         this.silentHotbar.onWorldLoad();
         this.rotationManager.resetAll();
         this.sprintController.onWorldLoad();
-        this.clutchController.stopStuck(false);
+        this.clutchController.stopClutch(false);
         this.clutchController.reset();
         if (this.isEnabled()) {
             this.resetTransientState();
