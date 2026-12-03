@@ -25,7 +25,7 @@ public class ClientSpoofer extends Module {
     };
 
     public final ModeProperty mode = new ModeProperty("mode", 0, MODES);
-    public final TextProperty customBrand = new TextProperty("custom-brand", "OpenMyau+", this::isCustomMode);
+    public final TextProperty customBrand = new TextProperty("custom-brand", "opennextmyau-fix", this::isCustomMode);
 
     public ClientSpoofer() {
         super("ClientSpoofer", false, 0);

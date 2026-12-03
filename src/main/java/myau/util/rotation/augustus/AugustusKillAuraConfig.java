@@ -27,13 +27,14 @@ import net.minecraft.util.Vec3;
 public class AugustusKillAuraConfig {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
+    public static final int AUGUSTUS_MODE_START_INDEX = 4;
     public static final String[] ROTATION_MODES = new String[]{
-        "MYAU", "Basic", "Doubled", "Advanced", "Noise", "Turbo", "Noise2", "Noise3", "LegitTest"
+        "NONE", "LEGIT", "SILENT", "LOCK_VIEW",
+        "Basic", "Doubled", "Advanced", "Noise", "Turbo", "Noise2", "Noise3", "LegitTest"
     };
 
     private final PropertyCollector collector = new PropertyCollector();
-    private final ModeProperty rotationMode;
-    private final BooleanSupplier rotationEnabled;
+    private final ModeProperty rotations;
 
     private final AugustusRotationState rotationState = new AugustusRotationState();
     private final AugustusRotationEngine engine;
@@ -49,6 +50,7 @@ public class AugustusKillAuraConfig {
     public final RandomizedRangeConfig backInventoryDelay;
 
     // Core KillAura rotation settings
+    public final BooleanProperty lockView;
     public final RandomizedRangeConfig yawSpeed;
     public final RandomizedRangeConfig pitchSpeed;
     public final RandomizedRangeConfig yawAcceleration;
@@ -146,9 +148,8 @@ public class AugustusKillAuraConfig {
     private int intave13Flags = 0;
     private long lastSwingPacketTimeMs = 0L;
 
-    public AugustusKillAuraConfig(ModeProperty rotationMode, BooleanSupplier rotationEnabled) {
-        this.rotationMode = rotationMode;
-        this.rotationEnabled = rotationEnabled;
+    public AugustusKillAuraConfig(ModeProperty rotations) {
+        this.rotations = rotations;
 
         BooleanSupplier isAug = this::isAugustusActive;
         BooleanSupplier isBasicOrDoubled = () -> this.isAugustusActive() && (this.isMode("Basic") || this.isMode("Doubled"));
@@ -176,6 +177,7 @@ public class AugustusKillAuraConfig {
             () -> this.isAugustusActive() && this.smoothBackRotate.getValue() != 0);
 
         // General KillAura rotation controls
+        this.lockView = this.collector.addBoolean("rot-lock-view", false, () -> this.isAugustusActive() && !this.isLegitTest());
         this.interpolation = this.collector.addBoolean("rot-interpolation", false, isAug);
         this.yawSpeed = this.collector.addRandomizedIntRange("rot-yaw-speed", 30, 50, 1, 180, false, usesBasicSpeed);
         this.pitchSpeed = this.collector.addRandomizedIntRange("rot-pitch-speed", 30, 50, 1, 180, false, usesBasicSpeed);
@@ -296,7 +298,7 @@ public class AugustusKillAuraConfig {
 
         // Regenerate Advanced candidates whenever radius or rotation mode changes
         this.advInnerRadius.onChange(this.collector, this::regenerateAdvancedCandidates);
-        this.collector.onChanged(this.rotationMode.getName(), this::regenerateAdvancedCandidates);
+        this.collector.onChanged(this.rotations.getName(), this::regenerateAdvancedCandidates);
         this.regenerateAdvancedCandidates();
     }
 
@@ -309,13 +311,17 @@ public class AugustusKillAuraConfig {
     }
 
     public boolean isAugustusActive() {
-        return this.rotationEnabled.getAsBoolean() && this.rotationMode.getValue() > 0;
+        return this.rotations.getValue() >= AUGUSTUS_MODE_START_INDEX;
+    }
+
+    public boolean isLockViewActive() {
+        return this.isAugustusActive() && this.lockView.getValue() && !this.isLegitTest();
     }
 
     public String getModeName() {
-        int idx = this.rotationMode.getValue();
+        int idx = this.rotations.getValue();
         if (idx < 0 || idx >= ROTATION_MODES.length) {
-            return "MYAU";
+            return "NONE";
         }
         return ROTATION_MODES[idx];
     }

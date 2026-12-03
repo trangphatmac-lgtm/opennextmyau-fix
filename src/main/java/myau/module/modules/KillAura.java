@@ -236,13 +236,7 @@ public class KillAura extends Module {
             () -> this.autoBlock.getValue() != 0 && this.autoBlock.getValue() != 8
     );
     public final IntProperty switchDelay = new IntProperty("switch-delay", 150, 0, 1000);
-    public final ModeProperty rotations = new ModeProperty("rotations", 2, new String[]{"NONE", "LEGIT", "SILENT", "LOCK_VIEW"});
-    public final ModeProperty rotationMode = new ModeProperty(
-            "rotation-mode",
-            0,
-            AugustusKillAuraConfig.ROTATION_MODES,
-            () -> this.rotations.getValue() == 2 || this.rotations.getValue() == 3
-    );
+    public final ModeProperty rotations = new ModeProperty("rotations", 2, AugustusKillAuraConfig.ROTATION_MODES);
     public final ModeProperty moveFix = new ModeProperty("move-fix", 1, new String[]{"NONE", "SILENT", "STRICT"});
     public final PercentProperty smoothing = new PercentProperty("smoothing", 0, this::isMyauRotationMode);
     public final IntProperty angleStep = new IntProperty("angle-step", 90, 30, 180, this::isMyauRotationMode);
@@ -266,18 +260,19 @@ public class KillAura extends Module {
 
     public KillAura() {
         super("KillAura", false, 0);
-        this.augustusRotations = new AugustusKillAuraConfig(
-                this.rotationMode,
-                () -> this.rotations.getValue() == 2 || this.rotations.getValue() == 3
-        );
+        this.augustusRotations = new AugustusKillAuraConfig(this.rotations);
     }
 
     private boolean isMyauRotationMode() {
-        return this.rotationMode.getValue() == 0;
+        return this.rotations.getValue() < AugustusKillAuraConfig.AUGUSTUS_MODE_START_INDEX;
     }
 
     private boolean isAugustusRotationMode() {
         return this.augustusRotations.isAugustusActive();
+    }
+
+    private boolean isLockViewActive() {
+        return this.rotations.getValue() == 3 || this.augustusRotations.isLockViewActive();
     }
 
     @Override
@@ -928,10 +923,10 @@ public class KillAura extends Module {
         if (!hadTarget) {
             if (back != null) {
                 event.setRotation(back.yaw, back.pitch, 1);
-                if (this.rotations.getValue() == 3 && !this.augustusRotations.isLegitTest()) {
+                if (this.isLockViewActive()) {
                     Myau.rotationManager.setRotation(back.yaw, back.pitch, 1, true);
                 }
-                if (this.moveFix.getValue() != 0 || this.rotations.getValue() == 3) {
+                if (this.moveFix.getValue() != 0 || this.isLockViewActive()) {
                     event.setMoveYaw(back.yaw, 1);
                 }
             } else {
@@ -1269,7 +1264,7 @@ public class KillAura extends Module {
     private boolean attackTarget(UpdateEvent event, boolean canAttackThisTick) {
         boolean didAttack = false;
         if (this.target.visible && this.isInSwingRange(this.target.distance)) {
-            if (this.rotations.getValue() == 2 || this.rotations.getValue() == 3) {
+            if (this.rotations.getValue() >= 2) {
                 float targetYaw;
                 float targetPitch;
                 if (this.isAugustusRotationMode()) {
@@ -1312,10 +1307,10 @@ public class KillAura extends Module {
                     targetPitch = MathHelper.clamp_float(targetPitch, -90.0F, 90.0F);
                 }
                 event.setRotation(targetYaw, targetPitch, 1);
-                if (this.rotations.getValue() == 3 && (!this.isAugustusRotationMode() || !this.augustusRotations.isLegitTest())) {
+                if (this.isLockViewActive()) {
                     Myau.rotationManager.setRotation(targetYaw, targetPitch, 1, true);
                 }
-                if (this.moveFix.getValue() != 0 || this.rotations.getValue() == 3) {
+                if (this.moveFix.getValue() != 0 || this.isLockViewActive()) {
                     event.setMoveYaw(targetYaw, 1);
                 }
             }
@@ -1492,7 +1487,7 @@ public class KillAura extends Module {
             return;
         }
         if (this.moveFix.getValue() == 1
-                && this.rotations.getValue() != 3
+                && !this.isLockViewActive()
                 && RotationState.isRotated()
                 && RotationState.getPriority() == 1.0F
                 && MoveUtil.isForwardPressed()) {
