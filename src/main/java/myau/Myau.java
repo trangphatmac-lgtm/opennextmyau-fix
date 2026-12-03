@@ -115,6 +115,12 @@ public class Myau {
                 } catch (IllegalAccessException ignored) {
                 }
             }
+            ArrayList<Property<?>> extraProperties = new ArrayList<>();
+            module.collectProperties(extraProperties);
+            for (Property<?> property : extraProperties) {
+                moduleProperties.add(property);
+                property.registerTo(module);
+            }
             propertyManager.properties.put(module.getClass(), moduleProperties);
             if (module.isEnabled()) {
                 module.onEnabled();

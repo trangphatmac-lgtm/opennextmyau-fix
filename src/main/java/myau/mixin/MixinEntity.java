@@ -3,6 +3,9 @@ package myau.mixin;
 import myau.Myau;
 import myau.event.events.KnockbackEvent;
 import myau.event.events.SafeWalkEvent;
+import myau.util.rotation.augustus.simulation.AugustusEntityTracker;
+import myau.util.rotation.augustus.unoise3.UNoise3RotationEngine;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
@@ -77,5 +80,23 @@ public abstract class MixinEntity {
             return event.isSafeWalk();
         }
         return safeWalk;
+    }
+
+    @Inject(method = "setPosition", at = @At("HEAD"))
+    private void onAugustusSetPosition(double x, double y, double z, CallbackInfo ci) {
+        AugustusEntityTracker.recordPosition((Entity) (Object) this, x, y, z);
+    }
+
+    @Inject(method = "resetPositionToBB", at = @At("RETURN"))
+    private void onAugustusResetPositionToBB(CallbackInfo ci) {
+        AugustusEntityTracker.recordPosition((Entity) (Object) this, this.posX, this.posY, this.posZ);
+    }
+
+    @Inject(method = "setRotation", at = @At("RETURN"))
+    private void onAugustusSetRotation(float yaw, float pitch, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null && (Entity) (Object) this == mc.thePlayer) {
+            UNoise3RotationEngine.syncAllEngines((double) yaw, (double) pitch);
+        }
     }
 }

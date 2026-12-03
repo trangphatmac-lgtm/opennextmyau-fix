@@ -12,6 +12,7 @@ import myau.event.events.RightClickMouseEvent;
 import myau.event.events.SwapItemEvent;
 import myau.event.events.TickEvent;
 import myau.module.modules.NoHitDelay;
+import myau.util.rotation.augustus.simulation.AugustusEntityTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiScreen;
@@ -54,6 +55,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "runGameLoop", at = @At("RETURN"))
     private void onPostGameLoop(CallbackInfo ci) {
+        AugustusEntityTracker.onRenderFrameEnd();
         if (Myau.moduleManager != null) {
             Myau.moduleManager.onRenderTick();
         }
@@ -61,6 +63,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "runTick", at = @At("HEAD"))
     private void onPreTick(CallbackInfo ci) {
+        AugustusEntityTracker.onPreClientTick();
         if (this.theWorld != null && this.thePlayer != null && Myau.eventManager != null) {
             Myau.eventManager.call(new TickEvent());
         }
@@ -68,6 +71,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "runTick", at = @At("RETURN"))
     private void onPostTick(CallbackInfo ci) {
+        AugustusEntityTracker.onPostClientTick((Minecraft) (Object) this);
         if (this.theWorld != null && this.thePlayer != null && Myau.eventManager != null) {
             Myau.eventManager.call(new PostTickEvent());
         }
@@ -75,6 +79,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))
     private void onLoadWorld(WorldClient worldClientIn, String loadingMessage, CallbackInfo ci) {
+        AugustusEntityTracker.clearWorld();
         if (Myau.eventManager != null) {
             Myau.eventManager.call(new LoadWorldEvent());
         }

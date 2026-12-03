@@ -2,11 +2,15 @@ package myau.mixin;
 
 import myau.Myau;
 import myau.module.modules.Xray;
+import myau.util.rotation.augustus.FullBlockRaytraceFilter;
 import net.minecraft.block.Block;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.spongepowered.asm.mixin.Mixin;
@@ -51,6 +55,19 @@ public abstract class MixinBlock {
             if (!xray.isXrayBlock(blockId) || (xray.mode.getValue() == 0 && !xray.isTargetBlockEnabled(blockId))) {
                 cir.setReturnValue(EnumWorldBlockLayer.TRANSLUCENT);
             }
+        }
+    }
+
+    @Inject(method = "collisionRayTrace", at = @At("HEAD"), cancellable = true)
+    private void onAugustusCollisionRayTrace(
+        World worldIn,
+        BlockPos pos,
+        Vec3 start,
+        Vec3 end,
+        CallbackInfoReturnable<MovingObjectPosition> cir
+    ) {
+        if (!FullBlockRaytraceFilter.INSTANCE.isBlockRaytraceable((Block) (Object) this)) {
+            cir.setReturnValue(null);
         }
     }
 }

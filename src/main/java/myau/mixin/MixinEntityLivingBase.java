@@ -5,6 +5,7 @@ import myau.event.events.JumpEvent;
 import myau.event.events.StrafeEvent;
 import myau.management.RotationState;
 import myau.module.modules.Jesus;
+import myau.util.rotation.augustus.simulation.AugustusEntityTracker;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
@@ -74,5 +75,10 @@ public abstract class MixinEntityLivingBase extends MixinEntity {
             }
         }
         return depthStrider;
+    }
+
+    @Inject(method = "onLivingUpdate", at = @At("RETURN"))
+    private void onAugustusLivingUpdate(CallbackInfo ci) {
+        AugustusEntityTracker.recordLivingMotionSnapshot((EntityLivingBase) (Object) this);
     }
 }

@@ -21,4 +21,7 @@ public interface IAccessorEntityPlayer {
 
     @Accessor
     void setItemInUseCount(int count);
+
+    @Accessor
+    float getSpeedInAir();
 }

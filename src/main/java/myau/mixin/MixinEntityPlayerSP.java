@@ -12,6 +12,7 @@ import myau.module.modules.AntiDebuff;
 import myau.module.modules.KillAura;
 import myau.module.modules.NoSlow;
 import myau.util.RotationUtil;
+import myau.util.rotation.augustus.simulation.AugustusEntityTracker;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.BlockPos;
@@ -103,6 +104,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer implements I
             this.prevRenderArmYaw = this.rotationYaw - (this.renderArmYaw - this.prevRenderArmYaw) * 2.0f;
             this.renderArmYaw = this.rotationYaw;
         }
+        AugustusEntityTracker.recordReportedRotation(this.lastReportedYaw, this.lastReportedPitch);
         if (Myau.eventManager != null) {
             Myau.eventManager.call(new PostUpdateEvent());
         }
@@ -179,5 +181,10 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer implements I
             }
         }
         return ((IAccessorEntityLivingBase) player).getActivePotionsMap().containsKey(potion.id);
+    }
+
+    @Inject(method = "onLivingUpdate", at = @At("RETURN"))
+    private void onAugustusPlayerLivingUpdate(CallbackInfo ci) {
+        AugustusEntityTracker.recordPlayerTickSnapshot((EntityPlayerSP) (Object) this);
     }
 }

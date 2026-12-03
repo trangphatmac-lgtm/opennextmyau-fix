@@ -1,6 +1,8 @@
 package myau.module;
 
+import java.util.List;
 import myau.data.Box;
+import myau.property.Property;
 import myau.util.KeyBindUtil;
 
 public abstract class Module {
@@ -97,5 +99,8 @@ public abstract class Module {
     }
 
     public void verifyValue(String propertyName) {
+    }
+
+    public void collectProperties(List<Property<?>> properties) {
     }
 }

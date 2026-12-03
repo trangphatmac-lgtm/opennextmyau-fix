@@ -7,6 +7,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import myau.Myau;
@@ -30,6 +31,7 @@ import myau.event.events.UpdateEvent;
 import myau.management.RotationState;
 import myau.mixin.IAccessorPlayerControllerMP;
 import myau.module.Module;
+import myau.property.Property;
 import myau.property.properties.BooleanProperty;
 import myau.property.properties.FloatProperty;
 import myau.property.properties.IntProperty;
@@ -51,6 +53,8 @@ import myau.util.combat.BlockHitCounter;
 import myau.util.combat.BlockLatencyTiming;
 import myau.util.combat.GuardThreatGeometry;
 import myau.util.combat.SlinkyBlockCycle;
+import myau.util.rotation.augustus.AugustusKillAuraConfig;
+import myau.util.rotation.augustus.Rotation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.gui.ScaledResolution;
@@ -233,9 +237,15 @@ public class KillAura extends Module {
     );
     public final IntProperty switchDelay = new IntProperty("switch-delay", 150, 0, 1000);
     public final ModeProperty rotations = new ModeProperty("rotations", 2, new String[]{"NONE", "LEGIT", "SILENT", "LOCK_VIEW"});
+    public final ModeProperty rotationMode = new ModeProperty(
+            "rotation-mode",
+            0,
+            AugustusKillAuraConfig.ROTATION_MODES,
+            () -> this.rotations.getValue() == 2 || this.rotations.getValue() == 3
+    );
     public final ModeProperty moveFix = new ModeProperty("move-fix", 1, new String[]{"NONE", "SILENT", "STRICT"});
-    public final PercentProperty smoothing = new PercentProperty("smoothing", 0);
-    public final IntProperty angleStep = new IntProperty("angle-step", 90, 30, 180);
+    public final PercentProperty smoothing = new PercentProperty("smoothing", 0, this::isMyauRotationMode);
+    public final IntProperty angleStep = new IntProperty("angle-step", 90, 30, 180, this::isMyauRotationMode);
     public final BooleanProperty throughWalls = new BooleanProperty("through-walls", true);
     public final BooleanProperty requirePress = new BooleanProperty("require-press", false);
     public final BooleanProperty allowMining = new BooleanProperty("allow-mining", true);
@@ -252,9 +262,27 @@ public class KillAura extends Module {
     public final BooleanProperty teams = new BooleanProperty("teams", true);
     public final ModeProperty showTarget = new ModeProperty("show-target", 0, new String[]{"NONE", "DEFAULT", "HUD"});
     public final ModeProperty debugLog = new ModeProperty("debug-log", 0, new String[]{"NONE", "HEALTH"});
+    public final AugustusKillAuraConfig augustusRotations;
 
     public KillAura() {
         super("KillAura", false, 0);
+        this.augustusRotations = new AugustusKillAuraConfig(
+                this.rotationMode,
+                () -> this.rotations.getValue() == 2 || this.rotations.getValue() == 3
+        );
+    }
+
+    private boolean isMyauRotationMode() {
+        return this.rotationMode.getValue() == 0;
+    }
+
+    private boolean isAugustusRotationMode() {
+        return this.augustusRotations.isAugustusActive();
+    }
+
+    @Override
+    public void collectProperties(List<Property<?>> properties) {
+        properties.addAll(this.augustusRotations.getProperties());
     }
 
     private long getAttackDelay() {
@@ -891,11 +919,43 @@ public class KillAura extends Module {
         return this.blocking;
     }
 
+    private void finishAugustusRotationTick(UpdateEvent event) {
+        if (!this.isAugustusRotationMode()) {
+            return;
+        }
+        boolean hadTarget = this.augustusRotations.hasActiveRotationThisTick();
+        Rotation back = this.augustusRotations.finishTick(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
+        if (!hadTarget) {
+            if (back != null) {
+                event.setRotation(back.yaw, back.pitch, 1);
+                if (this.rotations.getValue() == 3 && !this.augustusRotations.isLegitTest()) {
+                    Myau.rotationManager.setRotation(back.yaw, back.pitch, 1, true);
+                }
+                if (this.moveFix.getValue() != 0 || this.rotations.getValue() == 3) {
+                    event.setMoveYaw(back.yaw, 1);
+                }
+            } else {
+                this.augustusRotations.onNoTarget();
+            }
+        }
+    }
+
     @EventTarget(priority = -50)
     public void onUpdate(UpdateEvent event) {
         if (!this.isEnabled()) {
             return;
         }
+        if (this.isAugustusRotationMode()) {
+            this.augustusRotations.beginTick(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
+        }
+        try {
+            this.onUpdateInternal(event);
+        } finally {
+            this.finishAugustusRotationTick(event);
+        }
+    }
+
+    private void onUpdateInternal(UpdateEvent event) {
         this.synchronizeAutoBlock();
         if (this.isAdvancedAutoBlock()) {
             if (this.attackDelay > 0L) {
@@ -1210,35 +1270,49 @@ public class KillAura extends Module {
         boolean didAttack = false;
         if (this.target.visible && this.isInSwingRange(this.target.distance)) {
             if (this.rotations.getValue() == 2 || this.rotations.getValue() == 3) {
-                float lastYaw = event.getLastYaw();
-                float lastPitch = event.getLastPitch();
-                float[] angleDelta = new float[]{
-                        MathHelper.wrapAngleTo180_float(this.target.yaw - lastYaw),
-                        this.target.pitch - lastPitch
-                };
-                if (Math.abs(angleDelta[0]) < 0.5F) {
-                    angleDelta[0] = 0.0F;
+                float targetYaw;
+                float targetPitch;
+                if (this.isAugustusRotationMode()) {
+                    Rotation augRot = this.augustusRotations.computeTargetRotation(
+                            this.target.entity,
+                            event.getLastYaw(),
+                            event.getLastPitch(),
+                            this.attackRange.getValue().doubleValue(),
+                            this.throughWalls.getValue()
+                    );
+                    targetYaw = augRot.yaw;
+                    targetPitch = MathHelper.clamp_float(augRot.pitch, -90.0F, 90.0F);
+                } else {
+                    float lastYaw = event.getLastYaw();
+                    float lastPitch = event.getLastPitch();
+                    float[] angleDelta = new float[]{
+                            MathHelper.wrapAngleTo180_float(this.target.yaw - lastYaw),
+                            this.target.pitch - lastPitch
+                    };
+                    if (Math.abs(angleDelta[0]) < 0.5F) {
+                        angleDelta[0] = 0.0F;
+                    }
+                    if (Math.abs(angleDelta[1]) < 0.5F) {
+                        angleDelta[1] = 0.0F;
+                    }
+                    angleDelta[0] = RotationUtil.clampAngle(angleDelta[0], this.angleStep.getValue().floatValue() * RandomUtil.nextFloat(0.75F, 1.0F));
+                    angleDelta[1] = RotationUtil.clampAngle(angleDelta[1], this.angleStep.getValue().floatValue() * RandomUtil.nextFloat(0.75F, 1.0F) * 0.5F);
+                    angleDelta[0] = RotationUtil.smoothAngle(angleDelta[0], this.smoothing.getValue().floatValue() / 100.0F + RandomUtil.nextFloat(-0.05F, 0.05F));
+                    angleDelta[1] = RotationUtil.smoothAngle(angleDelta[1], this.smoothing.getValue().floatValue() / 100.0F + RandomUtil.nextFloat(-0.05F, 0.05F));
+                    float sensitivityFactor = mc.gameSettings.mouseSensitivity * 0.6F + 0.2F;
+                    float gcdScale = sensitivityFactor * sensitivityFactor * sensitivityFactor * 8.0F;
+                    if (angleDelta[0] == 0.0F && angleDelta[1] != 0.0F) {
+                        angleDelta[0] += gcdScale * 0.15F * (RandomUtil.nextBoolean() ? 1.0F : -1.0F);
+                    }
+                    if (angleDelta[0] != 0.0F && angleDelta[1] == 0.0F) {
+                        angleDelta[1] += gcdScale * 0.15F * (RandomUtil.nextBoolean() ? 1.0F : -1.0F);
+                    }
+                    targetYaw = RotationUtil.quantizeAngle(lastYaw + angleDelta[0], lastYaw);
+                    targetPitch = RotationUtil.quantizeAngle(lastPitch + angleDelta[1], lastPitch);
+                    targetPitch = MathHelper.clamp_float(targetPitch, -90.0F, 90.0F);
                 }
-                if (Math.abs(angleDelta[1]) < 0.5F) {
-                    angleDelta[1] = 0.0F;
-                }
-                angleDelta[0] = RotationUtil.clampAngle(angleDelta[0], this.angleStep.getValue().floatValue() * RandomUtil.nextFloat(0.75F, 1.0F));
-                angleDelta[1] = RotationUtil.clampAngle(angleDelta[1], this.angleStep.getValue().floatValue() * RandomUtil.nextFloat(0.75F, 1.0F) * 0.5F);
-                angleDelta[0] = RotationUtil.smoothAngle(angleDelta[0], this.smoothing.getValue().floatValue() / 100.0F + RandomUtil.nextFloat(-0.05F, 0.05F));
-                angleDelta[1] = RotationUtil.smoothAngle(angleDelta[1], this.smoothing.getValue().floatValue() / 100.0F + RandomUtil.nextFloat(-0.05F, 0.05F));
-                float sensitivityFactor = mc.gameSettings.mouseSensitivity * 0.6F + 0.2F;
-                float gcdScale = sensitivityFactor * sensitivityFactor * sensitivityFactor * 8.0F;
-                if (angleDelta[0] == 0.0F && angleDelta[1] != 0.0F) {
-                    angleDelta[0] += gcdScale * 0.15F * (RandomUtil.nextBoolean() ? 1.0F : -1.0F);
-                }
-                if (angleDelta[0] != 0.0F && angleDelta[1] == 0.0F) {
-                    angleDelta[1] += gcdScale * 0.15F * (RandomUtil.nextBoolean() ? 1.0F : -1.0F);
-                }
-                float targetYaw = RotationUtil.quantizeAngle(lastYaw + angleDelta[0], lastYaw);
-                float targetPitch = RotationUtil.quantizeAngle(lastPitch + angleDelta[1], lastPitch);
-                targetPitch = MathHelper.clamp_float(targetPitch, -90.0F, 90.0F);
                 event.setRotation(targetYaw, targetPitch, 1);
-                if (this.rotations.getValue() == 3) {
+                if (this.rotations.getValue() == 3 && (!this.isAugustusRotationMode() || !this.augustusRotations.isLegitTest())) {
                     Myau.rotationManager.setRotation(targetYaw, targetPitch, 1, true);
                 }
                 if (this.moveFix.getValue() != 0 || this.rotations.getValue() == 3) {
@@ -1374,6 +1448,7 @@ public class KillAura extends Module {
         if (!this.isEnabled() || event.isCancelled()) {
             return;
         }
+        this.augustusRotations.onSendPacket(event.getPacket());
         if (event.getPacket() instanceof C07PacketPlayerDigging) {
             C07PacketPlayerDigging packet = (C07PacketPlayerDigging) event.getPacket();
             if (packet.getStatus() == Action.RELEASE_USE_ITEM) {
@@ -1491,6 +1566,7 @@ public class KillAura extends Module {
 
     @EventTarget
     public void onLoadWorld(LoadWorldEvent event) {
+        this.augustusRotations.onLoadWorld();
         if (this.isAdvancedAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
             this.resetAdvancedBlock(false, false);
             this.blockWorld = null;
@@ -1558,10 +1634,12 @@ public class KillAura extends Module {
         this.blockStage = 0;
         this.autoBlockApsActive = false;
         this.lastAutoBlockApsActive = false;
+        this.augustusRotations.onEnable();
     }
 
     @Override
     public void onDisabled() {
+        this.augustusRotations.onDisable();
         if (this.isAdvancedAutoBlock() || this.trackedAutoBlock == 9 || this.trackedAutoBlock == 10) {
             this.resetAdvancedBlock(this.blockWorld == mc.theWorld, this.blockWorld == mc.theWorld);
         }
@@ -1605,6 +1683,8 @@ public class KillAura extends Module {
             if (this.autoBlockMinAps.getValue() > this.autoBlockMaxAps.getValue()) {
                 this.autoBlockMinAps.setValue(this.autoBlockMaxAps.getValue());
             }
+        } else {
+            this.augustusRotations.notifyPropertyChanged(propertyName);
         }
     }
 
