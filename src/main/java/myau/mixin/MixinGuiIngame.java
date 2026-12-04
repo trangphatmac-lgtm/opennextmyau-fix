@@ -1,7 +1,6 @@
 package myau.mixin;
 
 import myau.Myau;
-import myau.module.modules.AutoBlockIn;
 import myau.module.modules.SCA;
 import myau.module.modules.Scaffold;
 import net.minecraft.client.gui.GuiIngame;
@@ -28,10 +27,6 @@ public abstract class MixinGuiIngame {
         }
         SCA scaffold2 = (SCA) Myau.moduleManager.modules.get(SCA.class);
         if (scaffold2 != null && scaffold2.isEnabled() && (slot = scaffold2.getSpoofSlot()) >= 0) {
-            return inventory.getStackInSlot(slot);
-        }
-        AutoBlockIn autoBlockIn = (AutoBlockIn) Myau.moduleManager.modules.get(AutoBlockIn.class);
-        if (autoBlockIn != null && autoBlockIn.isEnabled() && autoBlockIn.itemSpoof.getValue() && (slot = autoBlockIn.getSlot()) >= 0) {
             return inventory.getStackInSlot(slot);
         }
         return inventory.getCurrentItem();

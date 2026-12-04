@@ -60,6 +60,10 @@ public class AutoTool extends Module {
         this.miningTicks = 0;
     }
 
+    public int getPrevSlot() {
+        return this.prevSlot;
+    }
+
     @Override
     public void onDisabled() {
         this.currentToolSlot = -1;
