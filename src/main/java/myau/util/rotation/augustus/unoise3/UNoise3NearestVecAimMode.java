@@ -12,12 +12,12 @@ public class UNoise3NearestVecAimMode extends UNoise3AimMode {
     private final RandomizedRangeConfig nearEdgeThreshold;
 
     public UNoise3NearestVecAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "near", "NearestVec", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
+        super(parentCtx, "nearest-vector", "NearestVec", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
         PropertyCollector collector = this.modeCtx.getCollector();
-        this.expandBB = collector.addBoolean(this.modeCtx.key("exp-bb"), false, this.modeCtx.getVisibility());
-        this.disableWhenNearEdge = collector.addBoolean(this.modeCtx.key("no-edge"), false, this.modeCtx.getVisibility());
+        this.expandBB = collector.addBoolean(this.modeCtx.key("expand-bounding-box"), false, this.modeCtx.getVisibility());
+        this.disableWhenNearEdge = collector.addBoolean(this.modeCtx.key("disable-when-near-edge"), false, this.modeCtx.getVisibility());
         this.nearEdgeThreshold = collector.addRandomizedFloatRange(
-            this.modeCtx.key("edge-th"),
+            this.modeCtx.key("near-edge-threshold"),
             0.1F,
             0.2F,
             0.0F,

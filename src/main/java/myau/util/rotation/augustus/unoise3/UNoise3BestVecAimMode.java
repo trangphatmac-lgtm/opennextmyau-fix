@@ -9,9 +9,9 @@ public class UNoise3BestVecAimMode extends UNoise3AimMode {
     private final BooleanProperty onlyIfNotAimingAtCorner;
 
     public UNoise3BestVecAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "best", "BestVec", UNoise3AimConstraintType.POINT, vertical);
+        super(parentCtx, "best-vector", "BestVec", UNoise3AimConstraintType.POINT, vertical);
         this.onlyIfNotAimingAtCorner = this.modeCtx.getCollector().addBoolean(
-            this.modeCtx.key("no-corner"),
+            this.modeCtx.key("only-if-not-aiming-at-corner"),
             false,
             this.modeCtx.getVisibility()
         );

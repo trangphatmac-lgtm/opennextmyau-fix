@@ -102,7 +102,7 @@ public class UNoise3PointSelector {
         this.mouseSensModeSupplier = mouseSensModeSupplier != null ? mouseSensModeSupplier : () -> "Advanced";
 
         // Horizontal (9 modes)
-        UNoise3SettingContext hCtx = new UNoise3SettingContext(collector, "n3-h", horizVis, this);
+        UNoise3SettingContext hCtx = new UNoise3SettingContext(collector, "noise3-horizontal", horizVis, this);
         this.horizontalAimModes.add(new UNoise3BestVecAimMode(hCtx, false));
         this.horizontalAimModes.add(new UNoise3MidAimMode(hCtx, false));
         this.horizontalAimModes.add(new UNoise3NearestVecAimMode(hCtx, false));
@@ -113,18 +113,18 @@ public class UNoise3PointSelector {
         this.horizontalAimModes.add(new UNoise3CircleAimMode(hCtx, false));
         this.horizontalAimModes.add(new UNoise3RandomPointAimMode(hCtx, this.randomForceTicker, false));
 
-        this.horizontalOffset = new VarianceNoiseConfig(collector, "n3-h-off", false, horizVis)
+        this.horizontalOffset = new VarianceNoiseConfig(collector, "noise3-horizontal-offset", false, horizVis)
             .withStrength(0.0F, 0.0F, 20.0F);
         this.horizontalOffset.addDefaultLayer();
 
-        this.constantHorizontalBB = collector.addBoolean("n3-h-cbb", false, horizVis);
-        this.constantHorizontalBBSize = collector.addFloat("n3-h-cbb-sz", 20.0F, 1.0F, 50.0F, PropertyCollector.and(horizVis, this.constantHorizontalBB::getValue));
-        this.constantHBBOutOfReach = collector.addBoolean("n3-h-cbboor", true, horizVis);
-        this.constantHBBOutOfReachSize = collector.addFloat("n3-h-cbboor-sz", 20.0F, 1.0F, 50.0F, PropertyCollector.and(horizVis, this.constantHBBOutOfReach::getValue));
+        this.constantHorizontalBB = collector.addBoolean("noise3-horizontal-constant-bounding-box", false, horizVis);
+        this.constantHorizontalBBSize = collector.addFloat("noise3-horizontal-constant-bounding-box-size", 20.0F, 1.0F, 50.0F, PropertyCollector.and(horizVis, this.constantHorizontalBB::getValue));
+        this.constantHBBOutOfReach = collector.addBoolean("noise3-horizontal-constant-bounding-box-out-of-reach", true, horizVis);
+        this.constantHBBOutOfReachSize = collector.addFloat("noise3-horizontal-constant-bounding-box-out-of-reach-size", 20.0F, 1.0F, 50.0F, PropertyCollector.and(horizVis, this.constantHBBOutOfReach::getValue));
         this.horizontalSilenceController = new RotationSilenceController(hCtx, false);
 
         // Horizontal Predicted (8 modes)
-        UNoise3SettingContext hpCtx = new UNoise3SettingContext(collector, "n3-hp", horizPredVis, this);
+        UNoise3SettingContext hpCtx = new UNoise3SettingContext(collector, "noise3-horizontal-predicted", horizPredVis, this);
         this.horizontalPredictedAimModes.add(new UNoise3BestVecAimMode(hpCtx, false));
         this.horizontalPredictedAimModes.add(new UNoise3MidAimMode(hpCtx, false));
         this.horizontalPredictedAimModes.add(new UNoise3NearestVecAimMode(hpCtx, false));
@@ -136,7 +136,7 @@ public class UNoise3PointSelector {
         this.horizontalPredSilenceController = new RotationSilenceController(hpCtx, false);
 
         // Vertical (12 modes)
-        UNoise3SettingContext vCtx = new UNoise3SettingContext(collector, "n3-v", vertVis, this);
+        UNoise3SettingContext vCtx = new UNoise3SettingContext(collector, "noise3-vertical", vertVis, this);
         this.verticalAimModes.add(new UNoise3BestVecAimMode(vCtx, true));
         this.verticalAimModes.add(new UNoise3MidAimMode(vCtx, true));
         this.verticalAimModes.add(new UNoise3NearestVecAimMode(vCtx, true));
@@ -157,18 +157,18 @@ public class UNoise3PointSelector {
         this.futureIntervalDelaySetting = futureIntMode.getFutureIntervalDelay();
         this.noobDelaySetting = noobMode.getDelay();
 
-        this.verticalOffset = new VarianceNoiseConfig(collector, "n3-v-off", false, vertVis)
+        this.verticalOffset = new VarianceNoiseConfig(collector, "noise3-vertical-offset", false, vertVis)
             .withStrength(0.0F, 0.0F, 20.0F);
         this.verticalOffset.addDefaultLayer();
         this.verticalSilenceController = new RotationSilenceController(vCtx, false);
 
-        this.constantVerticalBB = collector.addBoolean("n3-v-cbb", false, vertVis);
-        this.constantVerticalBBSize = collector.addFloat("n3-v-cbb-sz", 20.0F, 1.0F, 50.0F, PropertyCollector.and(vertVis, this.constantVerticalBB::getValue));
-        this.constantVBBOutOfReach = collector.addBoolean("n3-v-cbboor", true, vertVis);
-        this.constantVBBOutOfReachSize = collector.addFloat("n3-v-cbboor-sz", 20.0F, 1.0F, 50.0F, PropertyCollector.and(vertVis, this.constantVBBOutOfReach::getValue));
+        this.constantVerticalBB = collector.addBoolean("noise3-vertical-constant-bounding-box", false, vertVis);
+        this.constantVerticalBBSize = collector.addFloat("noise3-vertical-constant-bounding-box-size", 20.0F, 1.0F, 50.0F, PropertyCollector.and(vertVis, this.constantVerticalBB::getValue));
+        this.constantVBBOutOfReach = collector.addBoolean("noise3-vertical-constant-bounding-box-out-of-reach", true, vertVis);
+        this.constantVBBOutOfReachSize = collector.addFloat("noise3-vertical-constant-bounding-box-out-of-reach-size", 20.0F, 1.0F, 50.0F, PropertyCollector.and(vertVis, this.constantVBBOutOfReach::getValue));
 
         // Vertical Predicted (8 modes)
-        UNoise3SettingContext vpCtx = new UNoise3SettingContext(collector, "n3-vp", vertPredVis, this);
+        UNoise3SettingContext vpCtx = new UNoise3SettingContext(collector, "noise3-vertical-predicted", vertPredVis, this);
         this.verticalPredictedAimModes.add(new UNoise3BestVecAimMode(vpCtx, true));
         this.verticalPredictedAimModes.add(new UNoise3MidAimMode(vpCtx, true));
         this.verticalPredictedAimModes.add(new UNoise3NearestVecAimMode(vpCtx, true));
@@ -180,11 +180,11 @@ public class UNoise3PointSelector {
         this.verticalPredSilenceController = new RotationSilenceController(vpCtx, false);
 
         // Global Point Selector settings
-        this.horizontalFastThreshold = collector.addFloat("n3-h-fast", 2.0F, 0.0F, 360.0F, corePredVis);
-        this.verticalFastThreshold = collector.addFloat("n3-v-fast", 3.0F, 0.0F, 180.0F, corePredVis);
-        UNoise3SettingContext globalTickerCtx = new UNoise3SettingContext(collector, "n3-gtick", corePredVis, this);
+        this.horizontalFastThreshold = collector.addFloat("noise3-horizontal-fast-threshold", 2.0F, 0.0F, 360.0F, corePredVis);
+        this.verticalFastThreshold = collector.addFloat("noise3-vertical-fast-threshold", 3.0F, 0.0F, 180.0F, corePredVis);
+        UNoise3SettingContext globalTickerCtx = new UNoise3SettingContext(collector, "noise3-global-random-ticker", corePredVis, this);
         this.randomForceTicker.initSettings(globalTickerCtx, () -> true);
-        UNoise3SettingContext globalSilCtx = new UNoise3SettingContext(collector, "n3-g", corePredVis, this);
+        UNoise3SettingContext globalSilCtx = new UNoise3SettingContext(collector, "noise3-global", corePredVis, this);
         this.globalSilenceController = new RotationSilenceController(globalSilCtx, true);
 
         for (UNoise3AimMode mode : this.verticalAimModes) {

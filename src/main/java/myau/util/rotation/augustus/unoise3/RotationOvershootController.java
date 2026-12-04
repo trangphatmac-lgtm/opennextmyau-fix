@@ -23,17 +23,17 @@ public class RotationOvershootController {
         PropertyCollector collector = ctx.getCollector();
 
         this.missStrength = new IntervalNoiseConfig(
-            collector, ctx.key("miss"), 0.0F, 0.0F, -1.0F, 1.0F, false, false, ctx.getVisibility()
+            collector, ctx.key("miss-strength"), 0.0F, 0.0F, -1.0F, 1.0F, false, false, ctx.getVisibility()
         );
         this.missStrength.addLayer("Sinus", 0.0F, 1.0F, 1.0F, 16.6F, false);
         this.missStrength.addLayer("Sinus", 0.0F, 1.0F, 1.0F, 16.6F, false);
         this.missStrength.enableSharpness(1.0F);
 
-        this.bufferSize = collector.addInt(ctx.key("buf"), 10, 2, 30, ctx.getVisibility());
-        this.maxMissDegrees = collector.addRandomizedFloatRange(ctx.key("max-miss"), 5.0F, 6.0F, 0.1F, 30.0F, true, ctx.getVisibility());
-        this.suppressionTime = collector.addRandomizedIntRange(ctx.key("suppress"), 0, 0, 0, 40, true, ctx.getVisibility());
-        this.applyMissCalcCorrectly = collector.addBoolean(ctx.key("abs-miss"), false, ctx.getVisibility());
-        this.applyOvershootToMouseSpeed = collector.addBoolean(ctx.key("to-speed"), false, ctx.getVisibility());
+        this.bufferSize = collector.addInt(ctx.key("buffer-size"), 10, 2, 30, ctx.getVisibility());
+        this.maxMissDegrees = collector.addRandomizedFloatRange(ctx.key("max-miss-degrees"), 5.0F, 6.0F, 0.1F, 30.0F, true, ctx.getVisibility());
+        this.suppressionTime = collector.addRandomizedIntRange(ctx.key("suppression-time"), 0, 0, 0, 40, true, ctx.getVisibility());
+        this.applyMissCalcCorrectly = collector.addBoolean(ctx.key("apply-miss-calculation-correctly"), false, ctx.getVisibility());
+        this.applyOvershootToMouseSpeed = collector.addBoolean(ctx.key("apply-overshoot-to-mouse-speed"), false, ctx.getVisibility());
     }
 
     public boolean shouldApplyToMouseSpeed() {

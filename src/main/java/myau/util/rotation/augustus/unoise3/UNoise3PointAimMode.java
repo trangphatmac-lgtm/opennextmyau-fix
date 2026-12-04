@@ -9,7 +9,7 @@ public class UNoise3PointAimMode extends UNoise3AimMode {
     private final VarianceNoiseConfig zNoise;
 
     public UNoise3PointAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "pt", "Point", UNoise3AimConstraintType.NONE, vertical);
+        super(parentCtx, "point", "Point", UNoise3AimConstraintType.NONE, vertical);
         this.xNoise = new VarianceNoiseConfig(this.modeCtx.getCollector(), this.modeCtx.key("x"), true, this.modeCtx.getVisibility())
             .withVariance(100.0F, 0.0F, 100.0F);
         this.xNoise.addDefaultLayer();

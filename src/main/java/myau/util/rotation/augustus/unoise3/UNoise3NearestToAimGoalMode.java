@@ -8,8 +8,8 @@ public class UNoise3NearestToAimGoalMode extends UNoise3AimMode {
     private final BooleanProperty expandBB;
 
     public UNoise3NearestToAimGoalMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "neargoal", "NearestVec to current aimgoal", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
-        this.expandBB = this.modeCtx.getCollector().addBoolean(this.modeCtx.key("exp-bb"), false, this.modeCtx.getVisibility());
+        super(parentCtx, "nearest-to-aim-goal", "NearestVec to current aimgoal", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
+        this.expandBB = this.modeCtx.getCollector().addBoolean(this.modeCtx.key("expand-bounding-box"), false, this.modeCtx.getVisibility());
     }
 
     @Override

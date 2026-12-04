@@ -19,13 +19,13 @@ public class UNoise3RangeBasedAimMode extends UNoise3AimMode {
     private int ticksUntilReaim = 0;
 
     public UNoise3RangeBasedAimMode(UNoise3SettingContext parentCtx) {
-        super(parentCtx, "range", "Range based", UNoise3AimConstraintType.POINT, true);
+        super(parentCtx, "range-based", "Range based", UNoise3AimConstraintType.POINT, true);
         PropertyCollector collector = this.modeCtx.getCollector();
-        this.distance = collector.addRandomizedFloatRange(this.modeCtx.key("dist"), 2.9F, 3.1F, 2.0F, 4.0F, true, this.modeCtx.getVisibility());
-        this.tickOffset = collector.addRandomizedIntRange(this.modeCtx.key("toff"), 0, 2, 0, 8, true, this.modeCtx.getVisibility());
-        this.ticksOffTargetSetting = collector.addRandomizedIntRange(this.modeCtx.key("off-t"), 3, 5, 0, 20, true, this.modeCtx.getVisibility());
-        this.reaimAnyway = collector.addRandomizedIntRange(this.modeCtx.key("reaim"), 15, 30, 0, 200, true, this.modeCtx.getVisibility());
-        this.rotationOffset = collector.addRandomizedFloatRange(this.modeCtx.key("roff"), -3.0F, 3.0F, -20.0F, 20.0F, true, this.modeCtx.getVisibility());
+        this.distance = collector.addRandomizedFloatRange(this.modeCtx.key("distance"), 2.9F, 3.1F, 2.0F, 4.0F, true, this.modeCtx.getVisibility());
+        this.tickOffset = collector.addRandomizedIntRange(this.modeCtx.key("tick-offset"), 0, 2, 0, 8, true, this.modeCtx.getVisibility());
+        this.ticksOffTargetSetting = collector.addRandomizedIntRange(this.modeCtx.key("ticks-off-target"), 3, 5, 0, 20, true, this.modeCtx.getVisibility());
+        this.reaimAnyway = collector.addRandomizedIntRange(this.modeCtx.key("reaim-anyway"), 15, 30, 0, 200, true, this.modeCtx.getVisibility());
+        this.rotationOffset = collector.addRandomizedFloatRange(this.modeCtx.key("rotation-offset"), -3.0F, 3.0F, -20.0F, 20.0F, true, this.modeCtx.getVisibility());
     }
 
     @Override

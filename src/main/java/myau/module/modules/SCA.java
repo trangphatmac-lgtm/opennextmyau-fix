@@ -59,8 +59,8 @@ public class SCA extends Module implements Scaffold2Modes.Host {
     public final ModeProperty tower = new ModeProperty("tower", 0, new String[]{"NONE", "WATCHDOG"});
 
     public final ModeProperty safeWalk = new ModeProperty("safe-walk", 1, new String[]{"NONE", "SAFE", "ON_EDGE"});
-    public final FloatProperty safeEdgeDistMin = new FloatProperty("safe-edge-dist-min", 0.1F, 0.05F, 0.5F, () -> this.safeWalk.getValue() == 2);
-    public final FloatProperty safeEdgeDistMax = new FloatProperty("safe-edge-dist-max", 0.15F, 0.05F, 0.5F, () -> this.safeWalk.getValue() == 2);
+    public final FloatProperty safeEdgeDistMin = new FloatProperty("safe-edge-distance-min", 0.1F, 0.05F, 0.5F, () -> this.safeWalk.getValue() == 2);
+    public final FloatProperty safeEdgeDistMax = new FloatProperty("safe-edge-distance-max", 0.15F, 0.05F, 0.5F, () -> this.safeWalk.getValue() == 2);
     public final IntProperty safeEdgeKeepMin = new IntProperty("safe-edge-keep-min", 1, 1, 20, () -> this.safeWalk.getValue() == 2);
     public final IntProperty safeEdgeKeepMax = new IntProperty("safe-edge-keep-max", 2, 1, 20, () -> this.safeWalk.getValue() == 2);
     public final ModeProperty safeEdgeMode = new ModeProperty("safe-edge-mode", 0, new String[]{"STOP", "INVERT", "CENTER"}, () -> this.safeWalk.getValue() == 2);
@@ -115,46 +115,46 @@ public class SCA extends Module implements Scaffold2Modes.Host {
 
     // ==================== HypixelKeepY Mode Settings ====================
     public final ModeProperty hkyRotStyle = new ModeProperty(
-        "hky-rot-style", 0, new String[]{"DIAGONAL", "BACK", "NORMAL", "OFFSET"},
+        "hypixel-keep-y-rotation-style", 0, new String[]{"DIAGONAL", "BACK", "NORMAL", "OFFSET"},
         () -> this.technique.getValue() == 4
     );
-    public final FloatProperty hkyRotOffset = new FloatProperty("hky-rot-offset", 0.15F, 0.0F, 1.0F, () -> this.technique.getValue() == 4 && this.hkyRotStyle.getValue() == 3);
-    public final BooleanProperty hkyAimCheck = new BooleanProperty("hky-aim-check", true, () -> this.technique.getValue() == 4);
-    public final BooleanProperty hkyStrictAimCheck = new BooleanProperty("hky-strict-aim-check", true, () -> this.technique.getValue() == 4);
-    public final IntProperty hkyStraightJumpBlocks = new IntProperty("hky-straight-jump-blocks", 0, 0, 3, () -> this.technique.getValue() == 4);
-    public final IntProperty hkyDiagJumpBlocks = new IntProperty("hky-diag-jump-blocks", 0, 0, 3, () -> this.technique.getValue() == 4);
-    public final IntProperty hkyStraightAirDelay = new IntProperty("hky-straight-air-delay", 1, 0, 4, () -> this.technique.getValue() == 4);
-    public final IntProperty hkyDiagAirDelay = new IntProperty("hky-diag-air-delay", 1, 0, 4, () -> this.technique.getValue() == 4);
-    public final BooleanProperty hkyOnRightClick = new BooleanProperty("hky-on-right-click", false, () -> this.technique.getValue() == 4);
-    public final FloatProperty hkyIdleAimSpeed = new FloatProperty("hky-idle-aim-speed", 100.0F, 1.0F, 180.0F, () -> this.technique.getValue() == 4);
+    public final FloatProperty hkyRotOffset = new FloatProperty("hypixel-keep-y-rotation-offset", 0.15F, 0.0F, 1.0F, () -> this.technique.getValue() == 4 && this.hkyRotStyle.getValue() == 3);
+    public final BooleanProperty hkyAimCheck = new BooleanProperty("hypixel-keep-y-aim-check", true, () -> this.technique.getValue() == 4);
+    public final BooleanProperty hkyStrictAimCheck = new BooleanProperty("hypixel-keep-y-strict-aim-check", true, () -> this.technique.getValue() == 4);
+    public final IntProperty hkyStraightJumpBlocks = new IntProperty("hypixel-keep-y-straight-jump-blocks", 0, 0, 3, () -> this.technique.getValue() == 4);
+    public final IntProperty hkyDiagJumpBlocks = new IntProperty("hypixel-keep-y-diagonal-jump-blocks", 0, 0, 3, () -> this.technique.getValue() == 4);
+    public final IntProperty hkyStraightAirDelay = new IntProperty("hypixel-keep-y-straight-air-delay", 1, 0, 4, () -> this.technique.getValue() == 4);
+    public final IntProperty hkyDiagAirDelay = new IntProperty("hypixel-keep-y-diagonal-air-delay", 1, 0, 4, () -> this.technique.getValue() == 4);
+    public final BooleanProperty hkyOnRightClick = new BooleanProperty("hypixel-keep-y-on-right-click", false, () -> this.technique.getValue() == 4);
+    public final FloatProperty hkyIdleAimSpeed = new FloatProperty("hypixel-keep-y-idle-aim-speed", 100.0F, 1.0F, 180.0F, () -> this.technique.getValue() == 4);
 
     // ==================== Rotation Settings ====================
     public final ModeProperty angleSmooth = new ModeProperty("angle-smooth", 0, new String[]{"LINEAR", "ACCELERATION", "SIGMOID"});
-    public final FloatProperty linearHSpeedMin = new FloatProperty("linear-h-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
-    public final FloatProperty linearHSpeedMax = new FloatProperty("linear-h-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
-    public final FloatProperty linearVSpeedMin = new FloatProperty("linear-v-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
-    public final FloatProperty linearVSpeedMax = new FloatProperty("linear-v-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
+    public final FloatProperty linearHSpeedMin = new FloatProperty("linear-horizontal-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
+    public final FloatProperty linearHSpeedMax = new FloatProperty("linear-horizontal-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
+    public final FloatProperty linearVSpeedMin = new FloatProperty("linear-vertical-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
+    public final FloatProperty linearVSpeedMax = new FloatProperty("linear-vertical-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 0);
 
-    public final FloatProperty accelYawMin = new FloatProperty("accel-yaw-min", 20.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty accelYawMax = new FloatProperty("accel-yaw-max", 25.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty accelPitchMin = new FloatProperty("accel-pitch-min", 20.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty accelPitchMax = new FloatProperty("accel-pitch-max", 25.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
-    public final BooleanProperty accelError = new BooleanProperty("accel-error", true, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty accelErrorYaw = new FloatProperty("accel-error-yaw", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.accelError.getValue());
-    public final FloatProperty accelErrorPitch = new FloatProperty("accel-error-pitch", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.accelError.getValue());
-    public final BooleanProperty constError = new BooleanProperty("const-error", true, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty constErrorYaw = new FloatProperty("const-error-yaw", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.constError.getValue());
-    public final FloatProperty constErrorPitch = new FloatProperty("const-error-pitch", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.constError.getValue());
-    public final BooleanProperty sigmoidDecel = new BooleanProperty("sigmoid-decel", false, () -> this.angleSmooth.getValue() == 1);
-    public final FloatProperty sigmoidDecelSharpness = new FloatProperty("sigmoid-decel-sharpness", 10.0F, 0.0F, 20.0F, () -> this.angleSmooth.getValue() == 1 && this.sigmoidDecel.getValue());
-    public final FloatProperty sigmoidDecelHalfDist = new FloatProperty("sigmoid-decel-half-dist", 0.3F, 0.0F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.sigmoidDecel.getValue());
+    public final FloatProperty accelYawMin = new FloatProperty("acceleration-yaw-min", 20.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty accelYawMax = new FloatProperty("acceleration-yaw-max", 25.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty accelPitchMin = new FloatProperty("acceleration-pitch-min", 20.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty accelPitchMax = new FloatProperty("acceleration-pitch-max", 25.0F, 1.0F, 180.0F, () -> this.angleSmooth.getValue() == 1);
+    public final BooleanProperty accelError = new BooleanProperty("acceleration-error", true, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty accelErrorYaw = new FloatProperty("acceleration-error-yaw", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.accelError.getValue());
+    public final FloatProperty accelErrorPitch = new FloatProperty("acceleration-error-pitch", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.accelError.getValue());
+    public final BooleanProperty constError = new BooleanProperty("constant-error", true, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty constErrorYaw = new FloatProperty("constant-error-yaw", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.constError.getValue());
+    public final FloatProperty constErrorPitch = new FloatProperty("constant-error-pitch", 0.1F, 0.01F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.constError.getValue());
+    public final BooleanProperty sigmoidDecel = new BooleanProperty("sigmoid-deceleration", false, () -> this.angleSmooth.getValue() == 1);
+    public final FloatProperty sigmoidDecelSharpness = new FloatProperty("sigmoid-deceleration-sharpness", 10.0F, 0.0F, 20.0F, () -> this.angleSmooth.getValue() == 1 && this.sigmoidDecel.getValue());
+    public final FloatProperty sigmoidDecelHalfDist = new FloatProperty("sigmoid-deceleration-half-distance", 0.3F, 0.0F, 1.0F, () -> this.angleSmooth.getValue() == 1 && this.sigmoidDecel.getValue());
 
-    public final FloatProperty sigmoidHSpeedMin = new FloatProperty("sigmoid-h-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
-    public final FloatProperty sigmoidHSpeedMax = new FloatProperty("sigmoid-h-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
-    public final FloatProperty sigmoidVSpeedMin = new FloatProperty("sigmoid-v-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
-    public final FloatProperty sigmoidVSpeedMax = new FloatProperty("sigmoid-v-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
+    public final FloatProperty sigmoidHSpeedMin = new FloatProperty("sigmoid-horizontal-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
+    public final FloatProperty sigmoidHSpeedMax = new FloatProperty("sigmoid-horizontal-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
+    public final FloatProperty sigmoidVSpeedMin = new FloatProperty("sigmoid-vertical-speed-min", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
+    public final FloatProperty sigmoidVSpeedMax = new FloatProperty("sigmoid-vertical-speed-max", 180.0F, 0.0F, 180.0F, () -> this.angleSmooth.getValue() == 2);
     public final FloatProperty sigmoidSharpness = new FloatProperty("sigmoid-sharpness", 10.0F, 0.0F, 20.0F, () -> this.angleSmooth.getValue() == 2);
-    public final FloatProperty sigmoidHalfDist = new FloatProperty("sigmoid-half-dist", 0.3F, 0.0F, 1.0F, () -> this.angleSmooth.getValue() == 2);
+    public final FloatProperty sigmoidHalfDist = new FloatProperty("sigmoid-half-distance", 0.3F, 0.0F, 1.0F, () -> this.angleSmooth.getValue() == 2);
 
     public final ModeProperty moveCorrection = new ModeProperty("move-correction", 2, new String[]{"OFF", "STRICT", "SILENT", "CHANGE_LOOK"});
     public final FloatProperty resetThreshold = new FloatProperty("reset-threshold", 2.0F, 1.0F, 180.0F);
@@ -170,9 +170,9 @@ public class SCA extends Module implements Scaffold2Modes.Host {
 
     // ==================== Prediction Settings ====================
     public final BooleanProperty prediction = new BooleanProperty("prediction", false);
-    public final FloatProperty predBackoff = new FloatProperty("pred-backoff", 0.2F, 0.0F, 0.4F, this.prediction::getValue);
-    public final FloatProperty predCutoff = new FloatProperty("pred-cutoff", 0.05F, 0.0F, 0.3F, this.prediction::getValue);
-    public final IntProperty predWarmup = new IntProperty("pred-warmup", 2, 0, 4, this.prediction::getValue);
+    public final FloatProperty predBackoff = new FloatProperty("prediction-backoff", 0.2F, 0.0F, 0.4F, this.prediction::getValue);
+    public final FloatProperty predCutoff = new FloatProperty("prediction-cutoff", 0.05F, 0.0F, 0.3F, this.prediction::getValue);
+    public final IntProperty predWarmup = new IntProperty("prediction-warmup", 2, 0, 4, this.prediction::getValue);
 
     // ==================== Sprint Control Settings ====================
     public final BooleanProperty sprintControl = new BooleanProperty("sprint-control", false);
@@ -181,14 +181,14 @@ public class SCA extends Module implements Scaffold2Modes.Host {
         new String[]{"DO_NOT_CHANGE", "FORCE_SPRINT", "FORCE_NO_SPRINT", "NO_SPRINT_ON_PLACE", "NO_SPRINT_ON_GROUND", "KEEP_Y"},
         this.sprintControl::getValue
     );
-    public final IntProperty sprintJumpFwdChance = new IntProperty("sprint-jump-fwd-chance", 100, 0, 100, () -> this.sprintControl.getValue() && this.sprintMode.getValue() == 5);
+    public final IntProperty sprintJumpFwdChance = new IntProperty("sprint-jump-forward-chance", 100, 0, 100, () -> this.sprintControl.getValue() && this.sprintMode.getValue() == 5);
     public final FloatProperty sprintMaxFlick = new FloatProperty("sprint-max-flick", 75.0F, 0.0F, 180.0F, () -> this.sprintControl.getValue() && this.sprintMode.getValue() == 5);
     public final BooleanProperty sprintBlinkJump = new BooleanProperty("sprint-blink-jump", true, () -> this.sprintControl.getValue() && this.sprintMode.getValue() == 5);
 
     // ==================== Acceleration / Strafe / StrafeOnJump / Clutch ====================
     public final BooleanProperty acceleration = new BooleanProperty("acceleration", false);
-    public final FloatProperty accelMultiplier = new FloatProperty("accel-multiplier", 0.6F, 0.1F, 3.0F, this.acceleration::getValue);
-    public final BooleanProperty accelOnGround = new BooleanProperty("accel-on-ground", false, this.acceleration::getValue);
+    public final FloatProperty accelMultiplier = new FloatProperty("acceleration-multiplier", 0.6F, 0.1F, 3.0F, this.acceleration::getValue);
+    public final BooleanProperty accelOnGround = new BooleanProperty("acceleration-on-ground", false, this.acceleration::getValue);
 
     public final BooleanProperty strafe = new BooleanProperty("strafe", false);
     public final FloatProperty strafeSpeed = new FloatProperty("strafe-speed", 0.247F, 0.0F, 5.0F, this.strafe::getValue);
@@ -196,10 +196,10 @@ public class SCA extends Module implements Scaffold2Modes.Host {
     public final BooleanProperty strafeOnGround = new BooleanProperty("strafe-on-ground", false, this.strafe::getValue);
 
     public final BooleanProperty strafeOnJump = new BooleanProperty("strafe-on-jump", false);
-    public final FloatProperty sojStraightMin = new FloatProperty("soj-straight-min", 0.48F, 0.1F, 1.0F, this.strafeOnJump::getValue);
-    public final FloatProperty sojStraightMax = new FloatProperty("soj-straight-max", 0.49F, 0.1F, 1.0F, this.strafeOnJump::getValue);
-    public final FloatProperty sojDiagMin = new FloatProperty("soj-diag-min", 0.48F, 0.1F, 1.0F, this.strafeOnJump::getValue);
-    public final FloatProperty sojDiagMax = new FloatProperty("soj-diag-max", 0.49F, 0.1F, 1.0F, this.strafeOnJump::getValue);
+    public final FloatProperty sojStraightMin = new FloatProperty("strafe-on-jump-straight-min", 0.48F, 0.1F, 1.0F, this.strafeOnJump::getValue);
+    public final FloatProperty sojStraightMax = new FloatProperty("strafe-on-jump-straight-max", 0.49F, 0.1F, 1.0F, this.strafeOnJump::getValue);
+    public final FloatProperty sojDiagMin = new FloatProperty("strafe-on-jump-diagonal-min", 0.48F, 0.1F, 1.0F, this.strafeOnJump::getValue);
+    public final FloatProperty sojDiagMax = new FloatProperty("strafe-on-jump-diagonal-max", 0.49F, 0.1F, 1.0F, this.strafeOnJump::getValue);
 
     public final BooleanProperty clutch = new BooleanProperty("clutch", true);
     public final FloatProperty clutchSpeed = new FloatProperty("clutch-speed", 180.0F, 1.0F, 180.0F, this.clutch::getValue);

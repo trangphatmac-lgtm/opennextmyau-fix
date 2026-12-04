@@ -35,7 +35,7 @@ public class RandomizedRangeConfig {
         BooleanSupplier visible
     ) {
         RangeConfig range = collector.addFloatRange(baseName, defMin, defMax, boundMin, boundMax, visible);
-        BooleanProperty niar = withNotInARow ? collector.addBoolean(baseName + "-no-repeat", false, visible) : null;
+        BooleanProperty niar = withNotInARow ? collector.addBoolean(baseName + "-not-in-a-row", false, visible) : null;
         return new RandomizedRangeConfig(collector, range, niar, false);
     }
 
@@ -50,7 +50,7 @@ public class RandomizedRangeConfig {
         BooleanSupplier visible
     ) {
         RangeConfig range = collector.addIntRange(baseName, defMin, defMax, boundMin, boundMax, visible);
-        BooleanProperty niar = withNotInARow ? collector.addBoolean(baseName + "-no-repeat", false, visible) : null;
+        BooleanProperty niar = withNotInARow ? collector.addBoolean(baseName + "-not-in-a-row", false, visible) : null;
         return new RandomizedRangeConfig(collector, range, niar, true);
     }
 

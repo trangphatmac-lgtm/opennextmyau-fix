@@ -21,10 +21,10 @@ public class UNoise3RandomForceTicker {
     public void initSettings(UNoise3SettingContext ctx, BooleanSupplier extraVisible) {
         PropertyCollector collector = ctx.getCollector();
         BooleanSupplier vis = PropertyCollector.and(ctx.getVisibility(), extraVisible);
-        this.regenDelaySetting = collector.addRandomizedIntRange(ctx.key("regen"), 1, 5, 1, 20, false, vis);
-        this.syncInterpolationSetting = collector.addBoolean(ctx.key("sync-interp"), false, vis);
+        this.regenDelaySetting = collector.addRandomizedIntRange(ctx.key("regeneration-delay"), 1, 5, 1, 20, false, vis);
+        this.syncInterpolationSetting = collector.addBoolean(ctx.key("synchronize-interpolation"), false, vis);
         this.interpolationDurationSetting = collector.addRandomizedIntRange(
-            ctx.key("interp-dur"),
+            ctx.key("interpolation-duration"),
             1,
             5,
             1,

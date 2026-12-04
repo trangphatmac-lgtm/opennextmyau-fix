@@ -28,12 +28,12 @@ public class VarianceNoiseConfig {
     }
 
     public VarianceNoiseConfig withStrength(float defVal, float minVal, float maxVal) {
-        this.strengthSetting = this.collector.addFloat(this.baseName + "-str", defVal, minVal, maxVal, this.visible);
+        this.strengthSetting = this.collector.addFloat(this.baseName + "-strength", defVal, minVal, maxVal, this.visible);
         return this;
     }
 
     public VarianceNoiseConfig withVariance(float defVal, float minVal, float maxVal) {
-        this.varianceSetting = this.collector.addFloat(this.baseName + "-var", defVal, minVal, maxVal, this.visible);
+        this.varianceSetting = this.collector.addFloat(this.baseName + "-variance", defVal, minVal, maxVal, this.visible);
         this.varianceMaxBound = (double) maxVal;
         return this;
     }
@@ -53,7 +53,7 @@ public class VarianceNoiseConfig {
         int index = this.layers.size() + 1;
         NoiseLayerConfig layer = new NoiseLayerConfig(
             this.collector,
-            this.baseName + "-l" + index,
+            this.baseName + "-layer-" + index,
             this.visible,
             () -> this.layers.size() > 1,
             useDynamicIntervals,

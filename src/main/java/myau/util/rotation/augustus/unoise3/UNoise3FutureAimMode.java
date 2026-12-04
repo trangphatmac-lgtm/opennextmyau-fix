@@ -6,7 +6,7 @@ public class UNoise3FutureAimMode extends UNoise3AimMode {
     private final RandomizedRangeConfig futureDelay;
 
     public UNoise3FutureAimMode(UNoise3SettingContext parentCtx) {
-        super(parentCtx, "fut", "Future", UNoise3AimConstraintType.POINT, true);
+        super(parentCtx, "future", "Future", UNoise3AimConstraintType.POINT, true);
         this.futureDelay = this.modeCtx.getCollector().addRandomizedIntRange(
             this.modeCtx.key("delay"), 0, 0, 0, 3, true, this.modeCtx.getVisibility()
         );

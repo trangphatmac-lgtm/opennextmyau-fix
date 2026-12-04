@@ -20,13 +20,13 @@ public class RotationSilenceController {
     private int remainingIntervalTicks = 0;
 
     public RotationSilenceController(UNoise3SettingContext parentCtx, boolean isGlobal) {
-        UNoise3SettingContext ctx = parentCtx.child("sil");
+        UNoise3SettingContext ctx = parentCtx.child("silence");
         PropertyCollector collector = ctx.getCollector();
 
         if (!isGlobal) {
-            this.allowForSilence = collector.addBoolean(ctx.key("on"), false, ctx.getVisibility());
+            this.allowForSilence = collector.addBoolean(ctx.key("enable"), false, ctx.getVisibility());
             this.synchronizeSilence = collector.addBoolean(
-                ctx.key("sync"),
+                ctx.key("synchronize"),
                 true,
                 PropertyCollector.and(ctx.getVisibility(), this.allowForSilence::getValue)
             );
@@ -40,12 +40,12 @@ public class RotationSilenceController {
             () -> isGlobal || (this.allowForSilence.getValue() && !this.synchronizeSilence.getValue())
         );
 
-        this.silentInterval = collector.addRandomizedIntRange(ctx.key("len"), 1, 1, 1, 20, true, detailVis);
-        this.nonSilentInterval = collector.addRandomizedIntRange(ctx.key("loud"), 3, 5, 0, 40, true, detailVis);
-        this.silenceStrength = collector.addRandomizedFloatRange(ctx.key("str"), 1.0F, 1.0F, 0.0F, 1.0F, false, detailVis);
-        this.silenceDecreaseFactor = collector.addRandomizedFloatRange(ctx.key("dec"), 0.0F, 0.0F, 0.0F, 1.0F, false, detailVis);
-        this.keepTicking = collector.addBoolean(ctx.key("tick"), true, detailVis);
-        this.shutUp = collector.addBoolean(ctx.key("off-tgt"), false, detailVis);
+        this.silentInterval = collector.addRandomizedIntRange(ctx.key("silent-interval-length"), 1, 1, 1, 20, true, detailVis);
+        this.nonSilentInterval = collector.addRandomizedIntRange(ctx.key("loud-interval"), 3, 5, 0, 40, true, detailVis);
+        this.silenceStrength = collector.addRandomizedFloatRange(ctx.key("strength"), 1.0F, 1.0F, 0.0F, 1.0F, false, detailVis);
+        this.silenceDecreaseFactor = collector.addRandomizedFloatRange(ctx.key("decrease-factor"), 0.0F, 0.0F, 0.0F, 1.0F, false, detailVis);
+        this.keepTicking = collector.addBoolean(ctx.key("keep-ticking"), true, detailVis);
+        this.shutUp = collector.addBoolean(ctx.key("silent-off-target"), false, detailVis);
     }
 
     public void reset() {

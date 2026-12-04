@@ -14,9 +14,9 @@ public class UNoise3RandomPointAimMode extends UNoise3AimMode {
     private double targetPointRatio = 0.5;
 
     public UNoise3RandomPointAimMode(UNoise3SettingContext parentCtx, UNoise3RandomForceTicker globalTicker, boolean vertical) {
-        super(parentCtx, "randpt", "Randompoint", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
+        super(parentCtx, "random-point", "Randompoint", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
         this.globalTicker = globalTicker;
-        this.synchronize = this.modeCtx.getCollector().addBoolean(this.modeCtx.key("sync"), false, this.modeCtx.getVisibility());
+        this.synchronize = this.modeCtx.getCollector().addBoolean(this.modeCtx.key("synchronize-with-global-ticker"), false, this.modeCtx.getVisibility());
         this.localTicker = new UNoise3RandomForceTicker();
         this.localTicker.initSettings(this.modeCtx, () -> !this.synchronize.getValue());
     }

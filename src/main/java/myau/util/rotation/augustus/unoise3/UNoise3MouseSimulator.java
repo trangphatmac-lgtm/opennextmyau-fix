@@ -51,21 +51,21 @@ public class UNoise3MouseSimulator {
         PropertyCollector collector = ctx.getCollector();
         BooleanSupplier vis = ctx.getVisibility();
 
-        this.disturbance = new VarianceNoiseConfig(collector, ctx.key("disturb"), false, vis)
+        this.disturbance = new VarianceNoiseConfig(collector, ctx.key("disturbance"), false, vis)
             .withStrength(0.2F, 0.0F, 0.5F);
         this.disturbance.addLayer("Sinus", 0.0F, 1.0F, 1.0F, 16.6F, false);
         this.disturbance.addLayer("Sinus", 0.0F, 1.0F, 1.0F, 16.6F, false);
         this.disturbance.addLayer("Sinus", 0.0F, 1.0F, 1.0F, 16.6F, false);
 
-        UNoise3SettingContext osCtx = ctx.child("os");
-        this.horizontalOvershoot = new RotationOvershootController(osCtx, "h");
-        this.verticalOvershoot = new RotationOvershootController(osCtx, "v");
+        UNoise3SettingContext osCtx = ctx.child("overshoot");
+        this.horizontalOvershoot = new RotationOvershootController(osCtx, "horizontal");
+        this.verticalOvershoot = new RotationOvershootController(osCtx, "vertical");
 
         this.resyncRate = collector.addRandomizedFloatRange(ctx.key("resync-rate"), 0.4F, 0.6F, 0.0F, 1.0F, true, vis);
-        this.additionalSmoothing = collector.addBoolean(ctx.key("add-smooth"), false, vis);
+        this.additionalSmoothing = collector.addBoolean(ctx.key("additional-smoothing"), false, vis);
         BooleanSupplier smoothVis = PropertyCollector.and(vis, this.additionalSmoothing::getValue);
-        this.horizontalSmoothingValue = collector.addRandomizedIntRange(ctx.key("smooth-h"), 50, 50, 0, 100, true, smoothVis);
-        this.verticalSmoothingValue = collector.addRandomizedIntRange(ctx.key("smooth-v"), 50, 50, 0, 100, true, smoothVis);
+        this.horizontalSmoothingValue = collector.addRandomizedIntRange(ctx.key("horizontal-smoothing"), 50, 50, 0, 100, true, smoothVis);
+        this.verticalSmoothingValue = collector.addRandomizedIntRange(ctx.key("vertical-smoothing"), 50, 50, 0, 100, true, smoothVis);
     }
 
     public ArrayList<MouseSimulationStep> simulateSimpleAxis(double distance, double curVel, double maxAccel, double reverseDecel) {

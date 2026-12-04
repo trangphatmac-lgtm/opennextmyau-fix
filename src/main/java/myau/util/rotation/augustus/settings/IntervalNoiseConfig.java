@@ -46,7 +46,7 @@ public class IntervalNoiseConfig {
 
     public IntervalNoiseConfig enableSharpness(float defaultSharpness) {
         if (this.sharpness == null) {
-            this.sharpness = this.collector.addFloat(this.baseName + "-sharp", defaultSharpness, 0.5F, 10.0F, this.visible);
+            this.sharpness = this.collector.addFloat(this.baseName + "-sharpness", defaultSharpness, 0.5F, 10.0F, this.visible);
         }
         return this;
     }
@@ -66,7 +66,7 @@ public class IntervalNoiseConfig {
         int index = this.layers.size() + 1;
         NoiseLayerConfig layer = new NoiseLayerConfig(
             this.collector,
-            this.baseName + "-l" + index,
+            this.baseName + "-layer-" + index,
             this.visible,
             () -> this.layers.size() > 1,
             useDynamicIntervals,

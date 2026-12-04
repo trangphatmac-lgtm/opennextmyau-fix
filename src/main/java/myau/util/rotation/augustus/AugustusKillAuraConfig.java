@@ -164,126 +164,126 @@ public class AugustusKillAuraConfig {
             && !this.isMode("LegitTest");
 
         // RotationHandler group
-        this.updateMode = this.collector.addMode("rot-update-mode", 0, new String[]{"Vanilla", "Tick"}, isAug);
-        this.mouseSensMode = this.collector.addMode("rot-sens-mode", 1, new String[]{"Default", "Advanced"}, isAug);
-        this.smoothBackRotate = this.collector.addMode("rot-back-mode", 0, new String[]{"None", "Default", "New"}, isAug);
-        this.backYawSpeed = this.collector.addRandomizedIntRange("rot-back-yaw", 18, 24, 0, 180, false,
+        this.updateMode = this.collector.addMode("rotation-update-mode", 0, new String[]{"Vanilla", "Tick"}, isAug);
+        this.mouseSensMode = this.collector.addMode("rotation-mouse-sensitivity-mode", 1, new String[]{"Default", "Advanced"}, isAug);
+        this.smoothBackRotate = this.collector.addMode("rotation-smooth-back-rotate", 0, new String[]{"None", "Default", "New"}, isAug);
+        this.backYawSpeed = this.collector.addRandomizedIntRange("rotation-back-yaw-speed", 18, 24, 0, 180, false,
             () -> this.isAugustusActive() && this.smoothBackRotate.getValue() == 1);
-        this.backPitchSpeed = this.collector.addRandomizedIntRange("rot-back-pitch", 18, 24, 0, 180, false,
+        this.backPitchSpeed = this.collector.addRandomizedIntRange("rotation-back-pitch-speed", 18, 24, 0, 180, false,
             () -> this.isAugustusActive() && this.smoothBackRotate.getValue() == 1);
-        this.backRotationSpeed = this.collector.addInt("rot-back-speed", 75, 0, 100,
+        this.backRotationSpeed = this.collector.addInt("rotation-back-speed", 75, 0, 100,
             () -> this.isAugustusActive() && this.smoothBackRotate.getValue() == 2);
-        this.backInventoryDelay = this.collector.addRandomizedIntRange("rot-back-inv-delay", 2, 4, 0, 10, false,
+        this.backInventoryDelay = this.collector.addRandomizedIntRange("rotation-back-inventory-delay", 2, 4, 0, 10, false,
             () -> this.isAugustusActive() && this.smoothBackRotate.getValue() != 0);
 
         // General KillAura rotation controls
-        this.lockView = this.collector.addBoolean("rot-lock-view", false, () -> this.isAugustusActive() && !this.isLegitTest());
-        this.interpolation = this.collector.addBoolean("rot-interpolation", false, isAug);
-        this.yawSpeed = this.collector.addRandomizedIntRange("rot-yaw-speed", 30, 50, 1, 180, false, usesBasicSpeed);
-        this.pitchSpeed = this.collector.addRandomizedIntRange("rot-pitch-speed", 30, 50, 1, 180, false, usesBasicSpeed);
+        this.lockView = this.collector.addBoolean("rotation-lock-view", false, () -> this.isAugustusActive() && !this.isLegitTest());
+        this.interpolation = this.collector.addBoolean("rotation-interpolation", false, isAug);
+        this.yawSpeed = this.collector.addRandomizedIntRange("rotation-yaw-speed", 30, 50, 1, 180, false, usesBasicSpeed);
+        this.pitchSpeed = this.collector.addRandomizedIntRange("rotation-pitch-speed", 30, 50, 1, 180, false, usesBasicSpeed);
         BooleanSupplier usesBasicAccel = () -> usesBasicSpeed.getAsBoolean() && !this.interpolation.getValue();
-        this.yawAcceleration = this.collector.addRandomizedFloatRange("rot-yaw-accel", 15.0F, 20.0F, 1.0F, 180.0F, false, usesBasicAccel);
-        this.pitchAcceleration = this.collector.addRandomizedFloatRange("rot-pitch-accel", 15.0F, 20.0F, 1.0F, 180.0F, false, usesBasicAccel);
-        this.betterAcceleration = this.collector.addBoolean("rot-better-accel", false, usesBasicAccel);
+        this.yawAcceleration = this.collector.addRandomizedFloatRange("rotation-yaw-acceleration", 15.0F, 20.0F, 1.0F, 180.0F, false, usesBasicAccel);
+        this.pitchAcceleration = this.collector.addRandomizedFloatRange("rotation-pitch-acceleration", 15.0F, 20.0F, 1.0F, 180.0F, false, usesBasicAccel);
+        this.betterAcceleration = this.collector.addBoolean("rotation-better-acceleration", false, usesBasicAccel);
 
         // Aim point & hitbox scaling
-        this.aimPoint = this.collector.addMode("rot-aim-point", 1, new String[]{"Head", "BestHitVec", "NearestHitVec"}, isAug);
-        this.bestHitboxV = this.collector.addInt("rot-best-hb-v", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 1);
-        this.bestHitboxH = this.collector.addInt("rot-best-hb-h", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 1);
-        this.nearestHitboxV = this.collector.addInt("rot-near-hb-v", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 2);
-        this.nearestHitboxH = this.collector.addInt("rot-near-hb-h", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 2);
-        this.heuristics = this.collector.addMode("rot-heuristics", 0, new String[]{"None", "Pattern1", "IntaveTest"}, isAug);
-        this.randomType = this.collector.addMode("rot-random-type", 1, new String[]{"Random", "SecureRandom", "Gaussian", "Intave"},
+        this.aimPoint = this.collector.addMode("rotation-aim-point", 1, new String[]{"Head", "BestHitVec", "NearestHitVec"}, isAug);
+        this.bestHitboxV = this.collector.addInt("rotation-best-hitbox-vertical", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 1);
+        this.bestHitboxH = this.collector.addInt("rotation-best-hitbox-horizontal", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 1);
+        this.nearestHitboxV = this.collector.addInt("rotation-nearest-hitbox-vertical", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 2);
+        this.nearestHitboxH = this.collector.addInt("rotation-nearest-hitbox-horizontal", 100, 1, 100, () -> this.isAugustusActive() && this.aimPoint.getValue() == 2);
+        this.heuristics = this.collector.addMode("rotation-heuristics", 0, new String[]{"None", "Pattern1", "IntaveTest"}, isAug);
+        this.randomType = this.collector.addMode("rotation-random-type", 1, new String[]{"Random", "SecureRandom", "Gaussian", "Intave"},
             () -> isBasicOrDoubled.getAsBoolean() || isAdvanced.getAsBoolean());
 
-        this.smartAim = this.collector.addBoolean("rot-smart-aim", true, isAug);
-        this.smartAimEntityCheck = this.collector.addBoolean("rot-smart-aim-entity", true,
+        this.smartAim = this.collector.addBoolean("rotation-smart-aim", true, isAug);
+        this.smartAimEntityCheck = this.collector.addBoolean("rotation-smart-aim-entity-check", true,
             () -> this.isAugustusActive() && this.smartAim.getValue());
-        this.advancedRots = this.collector.addBoolean("rot-advanced-rots", true, isAug);
-        this.advancedRotsNotAtTarget = this.collector.addBoolean("rot-adv-rots-not-tgt", false,
+        this.advancedRots = this.collector.addBoolean("rotation-advanced-rotations", true, isAug);
+        this.advancedRotsNotAtTarget = this.collector.addBoolean("rotation-advanced-rotations-not-at-target", false,
             () -> this.isAugustusActive() && this.advancedRots.getValue());
-        this.stopInsideTarget = this.collector.addBoolean("rot-stop-inside", false, isAug);
-        this.intave13 = this.collector.addBoolean("rot-intave13", false, isAug);
-        this.ignoreNonFullBlocks = this.collector.addBoolean("rot-non-full-blocks", false, isAug);
+        this.stopInsideTarget = this.collector.addBoolean("rotation-stop-inside-target", false, isAug);
+        this.intave13 = this.collector.addBoolean("rotation-intave13", false, isAug);
+        this.ignoreNonFullBlocks = this.collector.addBoolean("rotation-ignore-non-full-blocks", false, isAug);
 
         // FixRotation group
-        this.fixRotationMode = this.collector.addMode("rot-fix-mode", 0, new String[]{"None", "OnlyWhenNeed", "Always"}, isAug);
+        this.fixRotationMode = this.collector.addMode("rotation-fix-mode", 0, new String[]{"None", "OnlyWhenNeed", "Always"}, isAug);
         BooleanSupplier fixActive = () -> this.isAugustusActive() && this.fixRotationMode.getValue() != 0;
-        this.fixRotationChance = this.collector.addInt("rot-fix-chance", 100, 1, 100, fixActive);
-        this.maxFixRotationReach = this.collector.addRandomizedFloatRange("rot-fix-reach", 2.96F, 2.98F, 2.5F, 3.0F, false, fixActive);
-        this.minFixRotationAngle = this.collector.addInt("rot-fix-min-angle", 90, 0, 180, fixActive);
-        this.minDistCalcMode = this.collector.addMode("rot-fix-min-dist", 0, new String[]{"None", "Separate", "Combined"}, fixActive);
-        this.minDistYaw = this.collector.addFloat("rot-fix-min-yaw", 2.5F, 0.0F, 10.0F,
+        this.fixRotationChance = this.collector.addInt("rotation-fix-chance", 100, 1, 100, fixActive);
+        this.maxFixRotationReach = this.collector.addRandomizedFloatRange("rotation-fix-max-reach", 2.96F, 2.98F, 2.5F, 3.0F, false, fixActive);
+        this.minFixRotationAngle = this.collector.addInt("rotation-fix-min-angle", 90, 0, 180, fixActive);
+        this.minDistCalcMode = this.collector.addMode("rotation-fix-min-distance-mode", 0, new String[]{"None", "Separate", "Combined"}, fixActive);
+        this.minDistYaw = this.collector.addFloat("rotation-fix-min-distance-yaw", 2.5F, 0.0F, 10.0F,
             () -> fixActive.getAsBoolean() && this.minDistCalcMode.getValue() == 1);
-        this.minDistPitch = this.collector.addFloat("rot-fix-min-pitch", 2.5F, 0.0F, 10.0F,
+        this.minDistPitch = this.collector.addFloat("rotation-fix-min-distance-pitch", 2.5F, 0.0F, 10.0F,
             () -> fixActive.getAsBoolean() && this.minDistCalcMode.getValue() == 1);
-        this.minDistCombined = this.collector.addFloat("rot-fix-min-comb", 2.5F, 0.0F, 10.0F,
+        this.minDistCombined = this.collector.addFloat("rotation-fix-min-distance-combined", 2.5F, 0.0F, 10.0F,
             () -> fixActive.getAsBoolean() && this.minDistCalcMode.getValue() == 2);
 
         // Basic / Doubled
-        this.randomStrength = this.collector.addFloat("rot-rand-strength", 1.25F, 0.01F, 5.0F, isBasicOrDoubled);
+        this.randomStrength = this.collector.addFloat("rotation-random-strength", 1.25F, 0.01F, 5.0F, isBasicOrDoubled);
 
         // Advanced
-        this.advReducedRotate = this.collector.addBoolean("rot-adv-reduced", false, isAdvanced);
-        this.advReducedPct = this.collector.addInt("rot-adv-reduced-pct", 100, 0, 100,
+        this.advReducedRotate = this.collector.addBoolean("advanced-reduced-rotate", false, isAdvanced);
+        this.advReducedPct = this.collector.addInt("advanced-reduced-rotate-percentage", 100, 0, 100,
             () -> isAdvanced.getAsBoolean() && this.advReducedRotate.getValue());
-        this.advSmartRotate = this.collector.addBoolean("rot-adv-smart-rot", false, isAdvanced);
-        this.advPitchOutliers = this.collector.addBoolean("rot-adv-pitch-out", false, isAdvanced);
+        this.advSmartRotate = this.collector.addBoolean("advanced-smart-rotate", false, isAdvanced);
+        this.advPitchOutliers = this.collector.addBoolean("advanced-pitch-outliers", false, isAdvanced);
         BooleanSupplier advOutVis = () -> isAdvanced.getAsBoolean() && this.advPitchOutliers.getValue();
-        this.advPitchOutliersAdd = this.collector.addRandomizedFloatRange("rot-adv-pitch-add", 4.0F, 10.0F, 0.0F, 20.0F, true, advOutVis);
-        this.advPitchOutliersDelay = this.collector.addRandomizedIntRange("rot-adv-pitch-delay", 15, 20, 1, 40, false, advOutVis);
-        this.advInnerRadius = this.collector.addNamedFloatRange("rot-adv-inner-rad", "rot-adv-radius", 4.0F, 9.0F, 0.0F, 20.0F, isAdvanced);
-        this.advBestHitXMinDist = this.collector.addFloat("rot-adv-bestx-min", 2.0F, 0.0F, 10.0F, isAdvanced);
-        this.advBestHitYMinDist = this.collector.addFloat("rot-adv-besty-min", 2.0F, 0.0F, 10.0F, isAdvanced);
-        this.advMinAbsDist = this.collector.addFloat("rot-adv-min-abs", 0.5F, 0.0F, 10.0F, isAdvanced);
-        this.advMaxXAbsDist = this.collector.addFloat("rot-adv-max-x-abs", 5.0F, 0.0F, 20.0F, isAdvanced);
-        this.advMaxYAbsDist = this.collector.addFloat("rot-adv-max-y-abs", 20.0F, 0.0F, 20.0F, isAdvanced);
-        this.advXRelDist = this.collector.addFloatRange("rot-adv-xrel", 0.5F, 10.0F, 0.0F, 20.0F, isAdvanced);
-        this.advYRelDist = this.collector.addFloatRange("rot-adv-yrel", 0.5F, 10.0F, 0.0F, 20.0F, isAdvanced);
-        this.advMaxRotationAngle = this.collector.addInt("rot-adv-max-ang", 90, 0, 180, isAdvanced);
+        this.advPitchOutliersAdd = this.collector.addRandomizedFloatRange("advanced-pitch-outliers-add", 4.0F, 10.0F, 0.0F, 20.0F, true, advOutVis);
+        this.advPitchOutliersDelay = this.collector.addRandomizedIntRange("advanced-pitch-outliers-delay", 15, 20, 1, 40, false, advOutVis);
+        this.advInnerRadius = this.collector.addNamedFloatRange("advanced-inner-radius", "advanced-radius", 4.0F, 9.0F, 0.0F, 20.0F, isAdvanced);
+        this.advBestHitXMinDist = this.collector.addFloat("advanced-best-hit-x-min-distance", 2.0F, 0.0F, 10.0F, isAdvanced);
+        this.advBestHitYMinDist = this.collector.addFloat("advanced-best-hit-y-min-distance", 2.0F, 0.0F, 10.0F, isAdvanced);
+        this.advMinAbsDist = this.collector.addFloat("advanced-min-absolute-distance", 0.5F, 0.0F, 10.0F, isAdvanced);
+        this.advMaxXAbsDist = this.collector.addFloat("advanced-max-x-absolute-distance", 5.0F, 0.0F, 20.0F, isAdvanced);
+        this.advMaxYAbsDist = this.collector.addFloat("advanced-max-y-absolute-distance", 20.0F, 0.0F, 20.0F, isAdvanced);
+        this.advXRelDist = this.collector.addFloatRange("advanced-x-relative-distance", 0.5F, 10.0F, 0.0F, 20.0F, isAdvanced);
+        this.advYRelDist = this.collector.addFloatRange("advanced-y-relative-distance", 0.5F, 10.0F, 0.0F, 20.0F, isAdvanced);
+        this.advMaxRotationAngle = this.collector.addInt("advanced-max-rotation-angle", 90, 0, 180, isAdvanced);
 
         // Noise (Noise1)
-        this.noise1MinAimSpeed = this.collector.addInt("rot-n1-min-speed", 100, 0, 100, isNoise1);
-        this.noise1DynamicSpeed = this.collector.addInt("rot-n1-dyn-speed", 100, 0, 100, isNoise1);
-        this.noise1ExtraAimSpeed = this.collector.addInt("rot-n1-extra-speed", 100, 0, 100, isNoise1);
-        this.noise1IdleAimProb = this.collector.addInt("rot-n1-idle-prob", 100, 0, 100, isNoise1);
-        this.noise1TestJitter = this.collector.addBoolean("rot-n1-test", false, isNoise1);
+        this.noise1MinAimSpeed = this.collector.addInt("noise-additional-min-aim-speed", 100, 0, 100, isNoise1);
+        this.noise1DynamicSpeed = this.collector.addInt("noise-additional-dynamic-speed", 100, 0, 100, isNoise1);
+        this.noise1ExtraAimSpeed = this.collector.addInt("noise-additional-aim-speed-if-needed", 100, 0, 100, isNoise1);
+        this.noise1IdleAimProb = this.collector.addInt("noise-idle-aim-probability", 100, 0, 100, isNoise1);
+        this.noise1TestJitter = this.collector.addBoolean("noise-test-jitter", false, isNoise1);
 
         // Noise2 (Bezier)
-        this.noise2AimSpeed = this.collector.addInt("rot-n2-aim-speed", 75, 0, 100, isNoise2);
-        this.noise2DecelPre = this.collector.addFloat("rot-n2-decel-pre", 12.5F, 0.0F, 100.0F, isNoise2);
-        this.noise2DecelPost = this.collector.addFloat("rot-n2-decel-post", 0.0F, 0.0F, 100.0F, isNoise2);
-        this.noise2ReactionTime = this.collector.addIntRange("rot-n2-react", 2, 4, 0, 6, isNoise2);
-        this.noise2LookaheadTime = this.collector.addIntRange("rot-n2-look", 2, 3, 0, 10, isNoise2);
-        this.noise2Attention = this.collector.addInt("rot-n2-attention", 3, 2, 4, isNoise2);
-        this.noise2PredInaccuracy = this.collector.addIntRange("rot-n2-pred-inacc", 0, 0, -100, 100, isNoise2);
-        this.noise2PredSmoothness = this.collector.addInt("rot-n2-pred-smooth", 0, 0, 100, isNoise2);
-        this.noise2SuperCorrProb = this.collector.addInt("rot-n2-super-prob", 100, 0, 100, isNoise2);
+        this.noise2AimSpeed = this.collector.addInt("noise2-aim-speed", 75, 0, 100, isNoise2);
+        this.noise2DecelPre = this.collector.addFloat("noise2-deceleration-factor-pre", 12.5F, 0.0F, 100.0F, isNoise2);
+        this.noise2DecelPost = this.collector.addFloat("noise2-deceleration-factor-post", 0.0F, 0.0F, 100.0F, isNoise2);
+        this.noise2ReactionTime = this.collector.addIntRange("noise2-reaction-time", 2, 4, 0, 6, isNoise2);
+        this.noise2LookaheadTime = this.collector.addIntRange("noise2-lookahead-time", 2, 3, 0, 10, isNoise2);
+        this.noise2Attention = this.collector.addInt("noise2-attention", 3, 2, 4, isNoise2);
+        this.noise2PredInaccuracy = this.collector.addIntRange("noise2-prediction-inaccuracy", 0, 0, -100, 100, isNoise2);
+        this.noise2PredSmoothness = this.collector.addInt("noise2-prediction-inaccuracy-smoothness", 0, 0, 100, isNoise2);
+        this.noise2SuperCorrProb = this.collector.addInt("noise2-super-correction-probability", 100, 0, 100, isNoise2);
         BooleanSupplier superVis = () -> isNoise2.getAsBoolean() && this.noise2SuperCorrProb.getValue() > 0;
-        this.noise2SuperCorrDelay = this.collector.addRandomizedIntRange("rot-n2-super-delay", 0, 0, 0, 5, false, superVis);
-        this.noise2AdditionalAccuracy = this.collector.addBoolean("rot-n2-add-acc", false, superVis);
-        this.noise2YawOffset = this.collector.addFloatRange("rot-n2-yaw-off", 0.0F, 0.0F, -30.0F, 30.0F, isNoise2);
-        this.noise2PitchOffset = this.collector.addFloatRange("rot-n2-pitch-off", 0.0F, 0.0F, -30.0F, 30.0F, isNoise2);
-        this.noise2YawOffsetSpeed = this.collector.addFloat("rot-n2-yaw-off-spd", 0.0F, 0.0F, 100.0F, isNoise2);
-        this.noise2PitchOffsetSpeed = this.collector.addFloat("rot-n2-pitch-off-spd", 0.0F, 0.0F, 100.0F, isNoise2);
-        this.noise2AdditionalInaccuracy = this.collector.addInt("rot-n2-add-inacc", 0, 0, 100, isNoise2);
-        this.noise2OrthogonalScale = this.collector.addIntRange("rot-n2-ortho", 0, 30, 0, 100, isNoise2);
-        this.noise2MaxOrthogonalMovement = this.collector.addFloat("rot-n2-max-ortho", 10.0F, 0.0F, 90.0F, isNoise2);
-        this.noise2MaxAimpointAngleDiff = this.collector.addInt("rot-n2-max-aimdiff", 60, 1, 180, isNoise2);
-        this.noise2BestVecPitchInterp = this.collector.addRandomizedIntRange("rot-n2-best-pitch", 0, 0, 0, 100, false, isNoise2);
-        this.noise2RotationOnTarget = this.collector.addIntRange("rot-n2-rot-on-tgt", 100, 100, 0, 100, isNoise2);
-        this.noise2SkipYawOutOfReach = this.collector.addBoolean("rot-n2-skip-yaw-oor", true, isNoise2);
-        this.noise2SkipPitchOutOfReach = this.collector.addBoolean("rot-n2-skip-pitch-oor", true, isNoise2);
-        this.noise2DuplicateEndPoint = this.collector.addBoolean("rot-n2-dup-end-cp", true, isNoise2);
-        this.noise2AdaptCurve = this.collector.addBoolean("rot-n2-adapt-curve", false, isNoise2);
+        this.noise2SuperCorrDelay = this.collector.addRandomizedIntRange("noise2-super-correction-delay", 0, 0, 0, 5, false, superVis);
+        this.noise2AdditionalAccuracy = this.collector.addBoolean("noise2-additional-accuracy", false, superVis);
+        this.noise2YawOffset = this.collector.addFloatRange("noise2-yaw-offset", 0.0F, 0.0F, -30.0F, 30.0F, isNoise2);
+        this.noise2PitchOffset = this.collector.addFloatRange("noise2-pitch-offset", 0.0F, 0.0F, -30.0F, 30.0F, isNoise2);
+        this.noise2YawOffsetSpeed = this.collector.addFloat("noise2-yaw-offset-speed", 0.0F, 0.0F, 100.0F, isNoise2);
+        this.noise2PitchOffsetSpeed = this.collector.addFloat("noise2-pitch-offset-speed", 0.0F, 0.0F, 100.0F, isNoise2);
+        this.noise2AdditionalInaccuracy = this.collector.addInt("noise2-additional-inaccuracy", 0, 0, 100, isNoise2);
+        this.noise2OrthogonalScale = this.collector.addIntRange("noise2-orthogonal-scale", 0, 30, 0, 100, isNoise2);
+        this.noise2MaxOrthogonalMovement = this.collector.addFloat("noise2-max-orthogonal-movement", 10.0F, 0.0F, 90.0F, isNoise2);
+        this.noise2MaxAimpointAngleDiff = this.collector.addInt("noise2-max-aimpoint-angle-difference", 60, 1, 180, isNoise2);
+        this.noise2BestVecPitchInterp = this.collector.addRandomizedIntRange("noise2-best-vector-pitch-interpolation", 0, 0, 0, 100, false, isNoise2);
+        this.noise2RotationOnTarget = this.collector.addIntRange("noise2-rotation-on-target", 100, 100, 0, 100, isNoise2);
+        this.noise2SkipYawOutOfReach = this.collector.addBoolean("noise2-skip-yaw-out-of-reach", true, isNoise2);
+        this.noise2SkipPitchOutOfReach = this.collector.addBoolean("noise2-skip-pitch-out-of-reach", true, isNoise2);
+        this.noise2DuplicateEndPoint = this.collector.addBoolean("noise2-duplicate-end-control-point", true, isNoise2);
+        this.noise2AdaptCurve = this.collector.addBoolean("noise2-adapt-curve-if-needed", false, isNoise2);
 
         // Turbo
-        this.turboAimSpeed = this.collector.addRandomizedIntRange("rot-tb-speed", 20, 30, 0, 180, false, isTurbo);
-        this.turboAcceleration = this.collector.addRandomizedFloatRange("rot-tb-accel", 2.0F, 4.0F, 2.0F, 20.0F, false, isTurbo);
-        this.turboBetterAccel = this.collector.addFloat("rot-tb-better-accel", 0.0F, 0.0F, 1.0F, isTurbo);
-        this.turboScale = this.collector.addFloat("rot-tb-scale", 1.5F, 1.0F, 7.0F, isTurbo);
-        this.turboTargetResponse = this.collector.addIntRange("rot-tb-tgt-resp", 3, 5, 1, 10, isTurbo);
-        this.turboPlayerResponse = this.collector.addIntRange("rot-tb-plr-resp", 3, 5, 1, 10, isTurbo);
+        this.turboAimSpeed = this.collector.addRandomizedIntRange("turbo-aim-speed", 20, 30, 0, 180, false, isTurbo);
+        this.turboAcceleration = this.collector.addRandomizedFloatRange("turbo-acceleration", 2.0F, 4.0F, 2.0F, 20.0F, false, isTurbo);
+        this.turboBetterAccel = this.collector.addFloat("turbo-better-acceleration", 0.0F, 0.0F, 1.0F, isTurbo);
+        this.turboScale = this.collector.addFloat("turbo-scale", 1.5F, 1.0F, 7.0F, isTurbo);
+        this.turboTargetResponse = this.collector.addIntRange("turbo-target-response", 3, 5, 1, 10, isTurbo);
+        this.turboPlayerResponse = this.collector.addIntRange("turbo-player-response", 3, 5, 1, 10, isTurbo);
 
         // Engines
         this.engine = new AugustusRotationEngine(this.rotationState);

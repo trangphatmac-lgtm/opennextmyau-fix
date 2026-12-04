@@ -34,14 +34,14 @@ public class UNoise3PredictionScheduler {
     public UNoise3PredictionScheduler(UNoise3SettingContext ctx) {
         this.movementFilter = new UNoise3MovementFilter(ctx);
         PropertyCollector collector = ctx.getCollector();
-        this.reactionTime = collector.addRandomizedIntRange(ctx.key("react"), 3, 5, 0, 8, true, ctx.getVisibility());
-        this.timeOffset = collector.addRandomizedIntRange(ctx.key("time-off"), 0, 0, 0, 3, true, ctx.getVisibility());
-        this.predictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("fail-t"), 0, 0, -3, 3, true, ctx.getVisibility());
-        this.playerPredictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("plr-fail"), 0, 0, -3, 3, true, ctx.getVisibility());
-        this.targetPredictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("tgt-fail"), 0, 0, -3, 3, true, ctx.getVisibility());
-        this.inputKnowledgeOffsetRange = collector.addRandomizedIntRange(ctx.key("in-know"), 0, 0, 0, 3, true, ctx.getVisibility());
-        this.inputOffsetRange = collector.addRandomizedIntRange(ctx.key("in-off"), 0, 0, -3, 3, true, ctx.getVisibility());
-        this.lookaheadRange = collector.addRandomizedIntRange(ctx.key("lookahead"), 0, 0, 0, 3, true, ctx.getVisibility());
+        this.reactionTime = collector.addRandomizedIntRange(ctx.key("reaction-time"), 3, 5, 0, 8, true, ctx.getVisibility());
+        this.timeOffset = collector.addRandomizedIntRange(ctx.key("time-offset"), 0, 0, 0, 3, true, ctx.getVisibility());
+        this.predictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("prediction-fail-ticks"), 0, 0, -3, 3, true, ctx.getVisibility());
+        this.playerPredictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("player-prediction-fail-ticks"), 0, 0, -3, 3, true, ctx.getVisibility());
+        this.targetPredictionFailTicksRange = collector.addRandomizedIntRange(ctx.key("target-prediction-fail-ticks"), 0, 0, -3, 3, true, ctx.getVisibility());
+        this.inputKnowledgeOffsetRange = collector.addRandomizedIntRange(ctx.key("input-knowledge-offset"), 0, 0, 0, 3, true, ctx.getVisibility());
+        this.inputOffsetRange = collector.addRandomizedIntRange(ctx.key("input-offset"), 0, 0, -3, 3, true, ctx.getVisibility());
+        this.lookaheadRange = collector.addRandomizedIntRange(ctx.key("lookahead-time"), 0, 0, 0, 3, true, ctx.getVisibility());
     }
 
     public void updatePredictions(EntityPlayerSP player, EntityLivingBase entity) {

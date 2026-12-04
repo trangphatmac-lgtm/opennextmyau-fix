@@ -15,7 +15,7 @@ public class UNoise3EsoundAimMode extends UNoise3AimMode {
     public UNoise3EsoundAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
         super(parentCtx, "esound", "Esound", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
         this.lockTolerance = this.modeCtx.getCollector().addFloat(
-            this.modeCtx.key("tol"),
+            this.modeCtx.key("lock-tolerance"),
             1.5F,
             0.5F,
             3.0F,

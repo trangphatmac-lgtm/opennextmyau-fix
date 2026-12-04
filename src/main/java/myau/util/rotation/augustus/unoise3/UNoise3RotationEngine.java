@@ -26,7 +26,7 @@ public class UNoise3RotationEngine implements Noise3RotationProvider {
     private static final ArrayList<UNoise3RotationEngine> ENGINES = new ArrayList<>();
     private static final String[] POINT_MODES = new String[]{"Provided", "Prediction"};
     private static final String[] VIEW_SECTIONS = new String[]{
-        "CORE", "MOUSE", "PREDICTION", "HORIZONTAL", "HORIZONTAL_PRED", "VERTICAL", "VERTICAL_PRED", "ALL"
+        "CORE", "MOUSE", "PREDICTION", "HORIZONTAL", "HORIZONTAL_PREDICTED", "VERTICAL", "VERTICAL_PREDICTED", "ALL"
     };
 
     private final ModeProperty viewSection;
@@ -76,7 +76,7 @@ public class UNoise3RotationEngine implements Noise3RotationProvider {
     ) {
         this.rotationUpdateModeSupplier = rotationUpdateModeSupplier != null ? rotationUpdateModeSupplier : () -> "Vanilla";
 
-        this.viewSection = collector.addMode("n3-view", 0, VIEW_SECTIONS, noise3Visible);
+        this.viewSection = collector.addMode("noise3-view", 0, VIEW_SECTIONS, noise3Visible);
         BooleanSupplier coreVis = PropertyCollector.and(noise3Visible, () -> this.isView(0));
         BooleanSupplier mouseVis = PropertyCollector.and(noise3Visible, () -> this.isView(1));
         BooleanSupplier predSectionVis = PropertyCollector.and(noise3Visible, () -> this.isPredictionPointMode() && this.isView(2));
@@ -86,9 +86,9 @@ public class UNoise3RotationEngine implements Noise3RotationProvider {
         BooleanSupplier vertPredVis = PropertyCollector.and(noise3Visible, () -> this.isPredictionPointMode() && this.isView(6));
         BooleanSupplier corePredVis = PropertyCollector.and(coreVis, this::isPredictionPointMode);
 
-        this.pointSelectionMode = collector.addMode("n3-point-mode", 1, POINT_MODES, coreVis);
+        this.pointSelectionMode = collector.addMode("noise3-point-selection-mode", 1, POINT_MODES, coreVis);
 
-        UNoise3SettingContext predCtx = new UNoise3SettingContext(collector, "n3-p", predSectionVis);
+        UNoise3SettingContext predCtx = new UNoise3SettingContext(collector, "noise3-prediction", predSectionVis);
         this.predictionScheduler = new UNoise3PredictionScheduler(predCtx);
 
         this.pointSelector = new UNoise3PointSelector(
@@ -102,15 +102,15 @@ public class UNoise3RotationEngine implements Noise3RotationProvider {
             mouseSensModeSupplier
         );
 
-        UNoise3SettingContext mouseCtx = new UNoise3SettingContext(collector, "n3-m", mouseVis);
-        this.aimSpeed = new IntervalNoiseConfig(collector, "n3-m-spd", 15.0F, 20.0F, 1.0F, 100.0F, false, true, mouseVis);
-        this.decelPre = new IntervalNoiseConfig(collector, "n3-m-dpre", 1.0F, 1.0F, 0.5F, 2.0F, false, false, mouseVis);
-        this.decelPost = new IntervalNoiseConfig(collector, "n3-m-dpost", 1.0F, 1.0F, 0.5F, 8.0F, false, false, mouseVis);
-        this.decelPostHighspeed = new IntervalNoiseConfig(collector, "n3-m-dposthi", 2.0F, 2.0F, 0.5F, 8.0F, false, false, mouseVis);
-        this.highSpeedDeg = collector.addFloat("n3-m-hispd", 10.0F, 5.0F, 20.0F, mouseVis);
-        this.speedAtLargeRotation = new IntervalNoiseConfig(collector, "n3-m-lrgspd", 30.0F, 40.0F, 1.0F, 100.0F, false, true, mouseVis);
-        this.speedAtInitialRotation = new IntervalNoiseConfig(collector, "n3-m-initspd", 30.0F, 40.0F, 1.0F, 100.0F, false, true, mouseVis);
-        this.largeRotationDeg = collector.addFloat("n3-m-lrgdeg", 30.0F, 1.0F, 180.0F, mouseVis);
+        UNoise3SettingContext mouseCtx = new UNoise3SettingContext(collector, "noise3-mouse", mouseVis);
+        this.aimSpeed = new IntervalNoiseConfig(collector, "noise3-mouse-aim-speed", 15.0F, 20.0F, 1.0F, 100.0F, false, true, mouseVis);
+        this.decelPre = new IntervalNoiseConfig(collector, "noise3-mouse-deceleration-factor-pre", 1.0F, 1.0F, 0.5F, 2.0F, false, false, mouseVis);
+        this.decelPost = new IntervalNoiseConfig(collector, "noise3-mouse-deceleration-factor-post", 1.0F, 1.0F, 0.5F, 8.0F, false, false, mouseVis);
+        this.decelPostHighspeed = new IntervalNoiseConfig(collector, "noise3-mouse-deceleration-factor-post-high-speed", 2.0F, 2.0F, 0.5F, 8.0F, false, false, mouseVis);
+        this.highSpeedDeg = collector.addFloat("noise3-mouse-high-speed-threshold", 10.0F, 5.0F, 20.0F, mouseVis);
+        this.speedAtLargeRotation = new IntervalNoiseConfig(collector, "noise3-mouse-speed-at-large-rotation", 30.0F, 40.0F, 1.0F, 100.0F, false, true, mouseVis);
+        this.speedAtInitialRotation = new IntervalNoiseConfig(collector, "noise3-mouse-speed-at-initial-rotation", 30.0F, 40.0F, 1.0F, 100.0F, false, true, mouseVis);
+        this.largeRotationDeg = collector.addFloat("noise3-mouse-large-rotation-degrees", 30.0F, 1.0F, 180.0F, mouseVis);
 
         this.mouseSimulator = new UNoise3MouseSimulator(mouseCtx);
 
@@ -121,11 +121,11 @@ public class UNoise3RotationEngine implements Noise3RotationProvider {
         this.speedAtInitialRotation.addDefaultLayer();
         this.decelPostHighspeed.addDefaultLayer();
 
-        this.resyncChanceAtGoal = collector.addInt("n3-m-resync-ch", 0, 0, 100, mouseVis);
-        this.resyncUpdateDelay = collector.addRandomizedIntRange("n3-m-resync-upd", 1, 1, 1, 5, true, mouseVis);
-        this.removeNoiseChance = collector.addInt("n3-m-nonoise-ch", 0, 0, 100, mouseVis);
-        this.recalcRemoveNoise = collector.addRandomizedIntRange("n3-m-nonoise-upd", 1, 5, 1, 8, true, mouseVis);
-        this.resyncDelay = collector.addRandomizedIntRange("n3-m-resync-ms", 0, 0, 0, 1000, false, mouseVis);
+        this.resyncChanceAtGoal = collector.addInt("noise3-mouse-resync-at-aim-goal-chance", 0, 0, 100, mouseVis);
+        this.resyncUpdateDelay = collector.addRandomizedIntRange("noise3-mouse-resync-recalculate-delay", 1, 1, 1, 5, true, mouseVis);
+        this.removeNoiseChance = collector.addInt("noise3-mouse-no-noise-near-target-chance", 0, 0, 100, mouseVis);
+        this.recalcRemoveNoise = collector.addRandomizedIntRange("noise3-mouse-no-noise-recalculate-delay", 1, 5, 1, 8, true, mouseVis);
+        this.resyncDelay = collector.addRandomizedIntRange("noise3-mouse-resync-delay-milliseconds", 0, 0, 0, 1000, false, mouseVis);
 
         this.mouseSimulator.onGoalReached = () -> {
             if (this.resyncAtGoalEnabled) {

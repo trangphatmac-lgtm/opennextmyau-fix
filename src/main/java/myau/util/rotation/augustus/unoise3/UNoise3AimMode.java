@@ -44,7 +44,7 @@ public abstract class UNoise3AimMode {
         PropertyCollector collector = this.modeCtx.getCollector();
         this.strengthNoise = new IntervalNoiseConfig(
             collector,
-            this.modeCtx.key("str"),
+            this.modeCtx.key("strength"),
             0.0F,
             0.0F,
             0.0F,
@@ -63,16 +63,16 @@ public abstract class UNoise3AimMode {
     private void initSurfaceRestrictionSettings(UNoise3AimConstraintType constraintType) {
         PropertyCollector collector = this.modeCtx.getCollector();
         BooleanSupplier vis = this.modeCtx.getVisibility();
-        this.restrictToHittableSurface = collector.addBoolean(this.modeCtx.key("surf"), false, vis);
+        this.restrictToHittableSurface = collector.addBoolean(this.modeCtx.key("restrict-to-hittable-surface"), false, vis);
         if (constraintType != UNoise3AimConstraintType.POINT) {
             BooleanSupplier surfVis = PropertyCollector.and(vis, this.restrictToHittableSurface::getValue);
-            this.unrestrictedRotationStrength = collector.addFloat(this.modeCtx.key("surf-unres"), 0.0F, 0.0F, 100.0F, surfVis);
-            this.restrictionStrength = collector.addFloat(this.modeCtx.key("surf-str"), 100.0F, 0.0F, 100.0F, surfVis);
-            this.minSurfaceSize = collector.addFloat(this.modeCtx.key("surf-min"), 1.0F, 0.0F, 30.0F, surfVis);
-            this.restrictionStrengthBlocksOnly = collector.addFloat(this.modeCtx.key("surf-blk-str"), 100.0F, 0.0F, 100.0F, surfVis);
-            this.minSurfaceSizeBlocksOnly = collector.addFloat(this.modeCtx.key("surf-blk-min"), 1.0F, 0.0F, 30.0F, surfVis);
+            this.unrestrictedRotationStrength = collector.addFloat(this.modeCtx.key("surface-unrestricted-strength"), 0.0F, 0.0F, 100.0F, surfVis);
+            this.restrictionStrength = collector.addFloat(this.modeCtx.key("surface-restriction-strength"), 100.0F, 0.0F, 100.0F, surfVis);
+            this.minSurfaceSize = collector.addFloat(this.modeCtx.key("surface-min-size"), 1.0F, 0.0F, 30.0F, surfVis);
+            this.restrictionStrengthBlocksOnly = collector.addFloat(this.modeCtx.key("surface-blocks-only-strength"), 100.0F, 0.0F, 100.0F, surfVis);
+            this.minSurfaceSizeBlocksOnly = collector.addFloat(this.modeCtx.key("surface-blocks-only-min-size"), 1.0F, 0.0F, 30.0F, surfVis);
             if (this.vertical) {
-                this.limitSurfaceToBoundingBox = collector.addBoolean(this.modeCtx.key("surf-lim-bb"), false, surfVis);
+                this.limitSurfaceToBoundingBox = collector.addBoolean(this.modeCtx.key("surface-limit-to-bounding-box"), false, surfVis);
             }
         }
     }

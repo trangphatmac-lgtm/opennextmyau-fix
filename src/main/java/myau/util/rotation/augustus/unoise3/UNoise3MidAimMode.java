@@ -4,7 +4,7 @@ import myau.util.rotation.augustus.HitboxAngleUtil;
 
 public class UNoise3MidAimMode extends UNoise3AimMode {
     public UNoise3MidAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "mid", "Mid", UNoise3AimConstraintType.POINT, vertical);
+        super(parentCtx, "middle", "Mid", UNoise3AimConstraintType.POINT, vertical);
     }
 
     @Override

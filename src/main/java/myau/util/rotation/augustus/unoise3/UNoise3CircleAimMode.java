@@ -20,22 +20,22 @@ public class UNoise3CircleAimMode extends UNoise3AimMode {
     public final VarianceNoiseConfig center;
 
     public UNoise3CircleAimMode(UNoise3SettingContext parentCtx, boolean vertical) {
-        super(parentCtx, "circ", "Circle", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
+        super(parentCtx, "circle", "Circle", UNoise3AimConstraintType.SURFACE_LIMITER, vertical);
         INSTANCES.add(this);
         PropertyCollector collector = this.modeCtx.getCollector();
 
         this.radius = new IntervalNoiseConfig(
-            collector, this.modeCtx.key("rad"), 0.15F, 0.4F, 0.01F, 0.5F, false, false, this.modeCtx.getVisibility()
+            collector, this.modeCtx.key("radius"), 0.15F, 0.4F, 0.01F, 0.5F, false, false, this.modeCtx.getVisibility()
         );
         this.radius.addDefaultLayer();
 
         this.angleChange = new IntervalNoiseConfig(
-            collector, this.modeCtx.key("ang"), 0.2F, 0.4F, 0.01F, 180.0F, false, false, this.modeCtx.getVisibility()
+            collector, this.modeCtx.key("angle-rate-of-change"), 0.2F, 0.4F, 0.01F, 180.0F, false, false, this.modeCtx.getVisibility()
         );
         this.angleChange.addDefaultLayer();
 
         this.center = new VarianceNoiseConfig(
-            collector, this.modeCtx.key("ctr"), false, this.modeCtx.getVisibility()
+            collector, this.modeCtx.key("center"), false, this.modeCtx.getVisibility()
         ).withVariance(0.0F, 0.0F, 100.0F);
         this.center.addDefaultLayer();
 

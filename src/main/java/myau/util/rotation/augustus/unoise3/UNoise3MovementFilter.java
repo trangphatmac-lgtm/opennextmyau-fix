@@ -34,11 +34,11 @@ public class UNoise3MovementFilter {
 
     public UNoise3MovementFilter(UNoise3SettingContext ctx) {
         PropertyCollector collector = ctx.getCollector();
-        this.minInaccuracyForFilter = collector.addFloat(ctx.key("flt-inacc"), 20.0F, 10.0F, 30.0F, ctx.getVisibility());
-        this.minInaccuracyMoment = collector.addFloat(ctx.key("flt-mom"), 20.0F, 10.0F, 30.0F, ctx.getVisibility());
-        this.filterTimeOffset = collector.addInt(ctx.key("flt-time"), 1, -2, 2, ctx.getVisibility());
-        this.targetMovementConstantOffset = collector.addInt(ctx.key("tgt-const"), 0, -3, 3, ctx.getVisibility());
-        this.playerMovementConstantOffset = collector.addInt(ctx.key("plr-const"), 0, -3, 3, ctx.getVisibility());
+        this.minInaccuracyForFilter = collector.addFloat(ctx.key("filter-min-inaccuracy"), 20.0F, 10.0F, 30.0F, ctx.getVisibility());
+        this.minInaccuracyMoment = collector.addFloat(ctx.key("filter-min-inaccuracy-moment"), 20.0F, 10.0F, 30.0F, ctx.getVisibility());
+        this.filterTimeOffset = collector.addInt(ctx.key("filter-time-offset"), 1, -2, 2, ctx.getVisibility());
+        this.targetMovementConstantOffset = collector.addInt(ctx.key("target-movement-constant"), 0, -3, 3, ctx.getVisibility());
+        this.playerMovementConstantOffset = collector.addInt(ctx.key("player-movement-constant"), 0, -3, 3, ctx.getVisibility());
     }
 
     public UNoise3PredictionEntry[] predictPitchEntries(

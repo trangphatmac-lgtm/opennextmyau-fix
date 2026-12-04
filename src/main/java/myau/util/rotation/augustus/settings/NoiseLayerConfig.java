@@ -43,7 +43,7 @@ public class NoiseLayerConfig {
         int defaultTypeIdx = "Sinus".equalsIgnoreCase(defaultType) ? 1 : 0;
         this.type = collector.addMode(baseName + "-type", defaultTypeIdx, NOISE_TYPES, parentVisible);
         this.strength = collector.addFloat(
-            baseName + "-str",
+            baseName + "-strength",
             defaultStrength,
             0.0F,
             100.0F,
@@ -58,7 +58,7 @@ public class NoiseLayerConfig {
             this.frequency = null;
             this.dynamicRateOfChange = new IntervalNoiseConfig(
                 collector,
-                baseName + "-roc",
+                baseName + "-rate-of-change",
                 defaultRateOfChange,
                 defaultRateOfChange,
                 0.1F,
@@ -72,7 +72,7 @@ public class NoiseLayerConfig {
 
             this.dynamicFrequency = new IntervalNoiseConfig(
                 collector,
-                baseName + "-freq",
+                baseName + "-frequency",
                 defaultFrequency,
                 defaultFrequency,
                 0.1F,
@@ -86,8 +86,8 @@ public class NoiseLayerConfig {
         } else {
             this.dynamicRateOfChange = null;
             this.dynamicFrequency = null;
-            this.rateOfChange = collector.addFloat(baseName + "-roc", defaultRateOfChange, 0.1F, 25.0F, isNoiseVisible);
-            this.frequency = collector.addFloat(baseName + "-freq", defaultFrequency, 0.1F, 10.0F, isSinusVisible);
+            this.rateOfChange = collector.addFloat(baseName + "-rate-of-change", defaultRateOfChange, 0.1F, 25.0F, isNoiseVisible);
+            this.frequency = collector.addFloat(baseName + "-frequency", defaultFrequency, 0.1F, 10.0F, isSinusVisible);
         }
     }
 
